@@ -512,9 +512,6 @@ impl SemanticChecker {
         curr_struct_scope: Option<&str>,
     ) -> Result<bool> {
         match expr {
-            ast::Expression::Binary(ast::BinaryExpression { lhs, op: _, rhs }) => Ok(self
-                .check_expression_mutable(lhs, ctx, curr_struct_scope)?
-                && self.check_expression_mutable(rhs, ctx, curr_struct_scope)?),
             ast::Expression::FieldAccess(ast::FieldAccessExpression { base, field: _ }) => {
                 Ok(self.check_expression_mutable(base, ctx, curr_struct_scope)?)
             }
@@ -539,10 +536,13 @@ impl SemanticChecker {
                     name
                 ))),
             },
-            // Integer literal and struct expression must be mutable, or we can't assign it to var.
-            ast::Expression::Bool(_) | ast::Expression::Integer(_) | ast::Expression::Struct(_) => {
-                Ok(true)
-            }
+            // Bool literal, Integer literal and struct expression must be mutable,
+            // or we can't assign it to var.
+            // Binary expression always constructs a new object, so it must be mutable.
+            ast::Expression::Bool(_)
+            | ast::Expression::Integer(_)
+            | ast::Expression::Binary(_)
+            | ast::Expression::Struct(_) => Ok(true),
             // Static method access must be immutable.
             ast::Expression::StaticMethodAccess(_) => Ok(false),
             other => {
