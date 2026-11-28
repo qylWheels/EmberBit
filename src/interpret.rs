@@ -72,10 +72,16 @@ pub enum InterpretError {
 
 pub type InterpretResult<T> = Result<T, InterpretError>;
 
+struct StackFrame {
+    pub func: InnerMutableValueRef,
+    pub locals: HashMap<String, InnerMutableValueRef>,
+}
+
 pub struct Interpreter {
     pub struct_defs: HashMap<String, ast::StructDefinition>,
     pub function_defs: HashMap<String, ast::FunctionDefinition>,
     pub values: HashSet<InnerMutableValueRef>,
+    pub stack: Vec<StackFrame>,
 }
 
 impl Default for Interpreter {
@@ -90,6 +96,7 @@ impl Interpreter {
             struct_defs: HashMap::new(),
             function_defs: HashMap::new(),
             values: HashSet::new(),
+            stack: Vec::new(),
         }
     }
 
@@ -123,6 +130,10 @@ impl Interpreter {
 
         match *main_def.0.borrow() {
             Value::Function(Function { ast }) => {
+                self.stack.push(StackFrame {
+                    func: main_def.clone(),
+                    locals: HashMap::new(),
+                });
                 return self.interpret_function(unsafe { ast.as_ref().unwrap() }, &env);
             }
             _ => return Err(InterpretError::MissingMain),
@@ -351,6 +362,10 @@ impl Interpreter {
                         for (name, arg) in arg_names.iter().zip(args) {
                             newenv.insert(name.clone(), arg.clone());
                         }
+                        self.stack.push(StackFrame {
+                            func: callee.clone(),
+                            locals: newenv.clone(),
+                        });
                         self.interpret_function(func_ast, &newenv)
                     }
                     _ => unreachable!(),
