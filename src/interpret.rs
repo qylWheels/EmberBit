@@ -147,10 +147,13 @@ impl Interpreter {
     ) -> InterpretResult<InnerMutableValueRef> {
         let mut newenv = env.clone();
         for stmt in &func.body {
-            if let ast::Statement::Return(ast::ReturnStatement { expr }) = stmt {
-                return self.interpret_expression(expr, &newenv);
+            let (result_env, retval) = self.interpret_statement(stmt, &newenv)?;
+            newenv = result_env;
+            if retval.is_some() {
+                // Pop stack frame and return immediately.
+                self.stack.pop();
+                return Ok(retval.unwrap());
             }
-            newenv = self.interpret_statement(stmt, &newenv)?;
         }
         let value = InnerMutableValueRef(Rc::new(RefCell::new(Value::Tuple(Tuple {
             elements: vec![],
@@ -159,11 +162,15 @@ impl Interpreter {
         Ok(value)
     }
 
+    /// Option<InnerMutableValueRef>: Return value if any.
     pub fn interpret_statement(
         &mut self,
         stmt: &ast::Statement,
         env: &HashMap<String, InnerMutableValueRef>,
-    ) -> InterpretResult<HashMap<String, InnerMutableValueRef>> {
+    ) -> InterpretResult<(
+        HashMap<String, InnerMutableValueRef>,
+        Option<InnerMutableValueRef>,
+    )> {
         let mut newenv = env.clone();
         match stmt {
             ast::Statement::ConstDef(s) => {
@@ -186,12 +193,22 @@ impl Interpreter {
                         if b {
                             // Execute then branch.
                             for stmt in &s.then_branch {
-                                newenv = self.interpret_statement(stmt, &newenv)?;
+                                let (result_env, retval) =
+                                    self.interpret_statement(stmt, &newenv)?;
+                                newenv = result_env;
+                                if retval.is_some() {
+                                    return Ok((newenv, retval.clone()));
+                                }
                             }
                         } else {
                             // Execute else branch.
                             for stmt in &s.else_branch {
-                                newenv = self.interpret_statement(stmt, &newenv)?;
+                                let (result_env, retval) =
+                                    self.interpret_statement(stmt, &newenv)?;
+                                newenv = result_env;
+                                if retval.is_some() {
+                                    return Ok((newenv, retval.clone()));
+                                }
                             }
                         }
                     }
@@ -209,20 +226,25 @@ impl Interpreter {
 
                         // Execute body.
                         for stmt in &s.body {
-                            newenv = self.interpret_statement(stmt, &newenv)?;
+                            let (result_env, retval) = self.interpret_statement(stmt, &newenv)?;
+                            newenv = result_env;
+                            if retval.is_some() {
+                                return Ok((newenv, retval.clone()));
+                            }
                         }
                     }
                     _ => unreachable!(),
                 }
             },
-            ast::Statement::Return(_) => {
-                return Err(InterpretError::ReturnOutsideFunction);
+            ast::Statement::Return(ast::ReturnStatement { expr }) => {
+                let value = self.interpret_expression(expr, &newenv)?;
+                return Ok((newenv, Some(value)));
             }
             ast::Statement::Expression(s) => {
                 let _ = self.interpret_expression(&s.expr, &newenv)?;
             }
         }
-        Ok(newenv)
+        Ok((newenv, None))
     }
 
     pub fn interpret_expression(
