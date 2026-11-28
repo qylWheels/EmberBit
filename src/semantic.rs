@@ -102,7 +102,7 @@ impl SemanticChecker {
         for topdef in &ast.top_definitions {
             match topdef {
                 ast::TopDefinition::Import(i) => self.check_import(i)?,
-                ast::TopDefinition::Struct(s) => self.check_struct(s)?,
+                ast::TopDefinition::Struct(s) => self.check_struct(s, &ctx)?,
                 ast::TopDefinition::Function(f) => {
                     self.check_function(f, &ctx, None)?;
                 }
@@ -115,7 +115,11 @@ impl SemanticChecker {
         Ok(())
     }
 
-    pub fn check_struct(&mut self, struct_def: &ast::StructDefinition) -> Result<()> {
+    pub fn check_struct(
+        &mut self,
+        struct_def: &ast::StructDefinition,
+        ctx: &HashMap<String, IdentifierProperties>,
+    ) -> Result<()> {
         // Check struct fields and methods.
         // It is not allowed to use duplicate field/method names.
         let mut names = HashSet::new();
@@ -136,7 +140,7 @@ impl SemanticChecker {
 
         // Check methods in struct.
         for method in &struct_def.methods {
-            self.check_function(&method.1, &HashMap::new(), Some(&struct_def.name))?;
+            self.check_function(&method.1, ctx, Some(&struct_def.name))?;
         }
 
         Ok(())
