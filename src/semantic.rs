@@ -968,67 +968,38 @@ impl SemanticChecker {
                     SemanticError::NoType(format!("Type {} is not defined", &struct_name))
                 })?;
 
-                // Check if field/method exists.
+                // Check if field exists.
                 let field_exists = struct_def
                     .fields
                     .iter()
                     .any(|(_, name, _)| name == &field.name);
-                let method_exists = struct_def
-                    .methods
-                    .iter()
-                    .any(|(_, method_def)| &method_def.name == &field.name);
-                if !field_exists && !method_exists {
+                if !field_exists {
                     return Err(SemanticError::UnboundedIdentifier(format!(
-                        "Field/method {} is not defined",
+                        "Field {} is not defined",
                         field.name.clone()
                     )));
                 }
 
-                // Determine type of field access expression.
-                let ty = if field_exists {
-                    // Get field definition.
-                    let (field_visibility, _field_name, field_type) = &struct_def
-                        .fields
-                        .iter()
-                        .find(|(_, name, _)| name == &field.name)
-                        .unwrap();
+                // Get field definition.
+                let (field_visibility, _field_name, field_type) = &struct_def
+                    .fields
+                    .iter()
+                    .find(|(_, name, _)| name == &field.name)
+                    .unwrap();
 
-                    if !curr_struct_scope.is_some_and(|s| s == struct_name) {
-                        if *field_visibility != Visibility::Public {
-                            return Err(SemanticError::Visibility(format!(
-                                "Field {} is private, for which accessing it by field access expression is not allowed",
-                                &field.name
-                            )));
-                        }
+                // Check visibility of field.
+                // Note: Private fields can be and can only be accessed within the struct.
+                if !curr_struct_scope.is_some_and(|s| s == struct_name) {
+                    if *field_visibility != Visibility::Public {
+                        return Err(SemanticError::Visibility(format!(
+                            "Field {} is private, for which accessing it by field access expression is not allowed",
+                            &field.name
+                        )));
                     }
+                }
 
-                    // Get field type.
-                    let ty = field_type.clone();
-
-                    ty
-                } else {
-                    // Get method definition.
-                    let (method_visibility, method_def) = &struct_def
-                        .methods
-                        .iter()
-                        .find(|(_, method_def)| &method_def.name == &field.name)
-                        .unwrap();
-
-                    if !curr_struct_scope.is_some_and(|s| s == struct_name) {
-                        if *method_visibility != Visibility::Public {
-                            return Err(SemanticError::Visibility(format!(
-                                "Method {} is private, for which accessing it by field access expression is not allowed",
-                                &field.name
-                            )));
-                        }
-                    }
-
-                    // Get method type.
-                    let ty =
-                        self.check_function(&mut method_def.clone(), ctx, Some(&struct_name))?;
-
-                    types::Type::Function(ty)
-                };
+                // Get field type.
+                let ty = field_type.clone();
 
                 // Store type of node.
                 self.type_of_node.insert(key, ty.clone());
