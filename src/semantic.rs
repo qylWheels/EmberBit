@@ -1033,11 +1033,15 @@ impl SemanticChecker {
                         "Method {:?} is not defined",
                         method_name.clone()
                     )))?;
-                if method.0 != Visibility::Public {
-                    return Err(SemanticError::Visibility(format!(
-                        "Method {:?} is private, for which accessing it by method access expression is not allowed",
-                        method_name.clone()
-                    )));
+                // Check visibility of method.
+                // Private methods can be and can only be accessed within the struct.
+                if !curr_struct_scope.is_some_and(|s| s == struct_name) {
+                    if method.0 != Visibility::Public {
+                        return Err(SemanticError::Visibility(format!(
+                            "Method {:?} is private, for which accessing it by method access expression is not allowed",
+                            method_name.clone()
+                        )));
+                    }
                 }
                 let method_type =
                     self.check_function(&method.1.clone(), ctx, Some(&struct_name))?;
@@ -1072,12 +1076,15 @@ impl SemanticChecker {
                         method_name.clone()
                     )))?;
 
-                // Check if method is public.
-                if *visibility != Visibility::Public {
-                    return Err(SemanticError::Visibility(format!(
-                        "Method {} is private, for which accessing it by static method access expression is not allowed",
-                        method_name.clone()
-                    )));
+                // Check visibility of method.
+                // Private methods can be and can only be accessed within the struct.
+                if !curr_struct_scope.is_some_and(|s| s == struct_name) {
+                    if *visibility != Visibility::Public {
+                        return Err(SemanticError::Visibility(format!(
+                            "Method {} is private, for which accessing it by static method access expression is not allowed",
+                            method_name.clone()
+                        )));
+                    }
                 }
 
                 // Get method type.
