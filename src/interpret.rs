@@ -398,20 +398,10 @@ impl Interpreter {
                 let base = self.interpret_expression(e.base.as_ref(), env)?;
                 match &*base.0.borrow() {
                     Value::Struct(struct_val) => {
-                        // First try to find field in struct.
                         match struct_val.fields.get(&e.field.name) {
                             Some(val) => {
                                 self.values.insert(val.clone());
                                 return Ok(val.clone());
-                            }
-                            None => (),
-                        };
-
-                        // If field not found, we try to find it in methods.
-                        match struct_val.methods.get(&e.field.name) {
-                            Some(method) => {
-                                self.values.insert(method.clone());
-                                return Ok(method.clone());
                             }
                             None => unreachable!(),
                         };
