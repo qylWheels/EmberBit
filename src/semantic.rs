@@ -1,5 +1,6 @@
 use crate::ast;
 use crate::types;
+use ego_tree::NodeId;
 use ego_tree::NodeRef;
 use ego_tree::Tree;
 use std::collections::{HashMap, HashSet};
@@ -280,10 +281,10 @@ impl SemanticChecker {
     pub fn check_statement(
         &mut self,
         ast: &ast::Statement,
-        ctx: &HashMap<String, IdentifierProperties>,
+        ctx: NodeRef<HashMap<String, IdentifierProperties>>,
         curr_struct_scope: Option<&str>,
         annotated_return_type: &types::Type,
-    ) -> Result<HashMap<String, IdentifierProperties>> {
+    ) -> Result<(Tree<HashMap<String, IdentifierProperties>>, NodeId)> {
         match ast {
             ast::Statement::ConstDef(ast::ConstDefStatement { name, ty, expr }) => {
                 let expr_type = self.check_expression(expr, ctx, curr_struct_scope)?;
@@ -296,15 +297,17 @@ impl SemanticChecker {
                         )));
                     }
                 }
-                let mut new_ctx = ctx.clone();
-                new_ctx.insert(
+                let ctx_id = ctx.id();
+                let mut new_ctx_tree = ctx.tree().clone();
+                let mut new_ctx = new_ctx_tree.get_mut(ctx_id).unwrap();
+                new_ctx.value().insert(
                     name.clone(),
                     IdentifierProperties {
                         ty: expr_type,
                         variable: false,
                     },
                 );
-                Ok(new_ctx)
+                Ok((new_ctx_tree, ctx_id))
             }
             ast::Statement::VarDef(ast::VarDefStatement { name, ty, expr }) => {
                 // It is not allowed to create variable reference on not-assignable expression.
@@ -325,15 +328,17 @@ impl SemanticChecker {
                         )));
                     }
                 }
-                let mut new_ctx = ctx.clone();
-                new_ctx.insert(
+                let ctx_id = ctx.id();
+                let mut new_ctx_tree = ctx.tree().clone();
+                let mut new_ctx = new_ctx_tree.get_mut(ctx_id).unwrap();
+                new_ctx.value().insert(
                     name.clone(),
                     IdentifierProperties {
                         ty: expr_type,
                         variable: true,
                     },
                 );
-                Ok(new_ctx)
+                Ok((new_ctx_tree, ctx_id))
             }
             ast::Statement::Assignment(ast::AssignmentStatement { lhs, rhs }) => {
                 if !self.check_expression_assignable(lhs, ctx, curr_struct_scope)? {
@@ -349,7 +354,7 @@ impl SemanticChecker {
                         lhs_type, rhs_type
                     )));
                 }
-                Ok(ctx.clone())
+                Ok((ctx.tree().clone(), ctx.id()))
             }
             ast::Statement::If(ast::IfStatement {
                 condition,
@@ -370,28 +375,30 @@ impl SemanticChecker {
                 }
 
                 // Check then branch statements.
-                let mut new_ctx = ctx.clone();
+                let mut new_ctx_tree = ctx.tree().clone();
+                let mut ctx_id = ctx.id();
                 for stmt in then_branch {
-                    new_ctx = self.check_statement(
+                    (new_ctx_tree, ctx_id) = self.check_statement(
                         stmt,
-                        &new_ctx,
+                        new_ctx_tree.get(ctx_id).unwrap(),
                         curr_struct_scope,
                         annotated_return_type,
                     )?;
                 }
 
                 // Check else branch statements.
-                let mut new_ctx = ctx.clone();
+                let mut new_ctx_tree = ctx.tree().clone();
+                let mut ctx_id = ctx.id();
                 for stmt in else_branch {
-                    new_ctx = self.check_statement(
+                    (new_ctx_tree, ctx_id) = self.check_statement(
                         stmt,
-                        &new_ctx,
+                        new_ctx_tree.get(ctx_id).unwrap(),
                         curr_struct_scope,
                         annotated_return_type,
                     )?;
                 }
 
-                Ok(ctx.clone())
+                Ok((new_ctx_tree, ctx_id))
             }
             ast::Statement::While(ast::WhileStatement { condition, body }) => {
                 // Check condition expression type.
@@ -408,17 +415,18 @@ impl SemanticChecker {
                 }
 
                 // Check body statements.
-                let mut new_ctx = ctx.clone();
+                let mut new_ctx_tree = ctx.tree().clone();
+                let mut ctx_id = ctx.id();
                 for stmt in body {
-                    new_ctx = self.check_statement(
+                    (new_ctx_tree, ctx_id) = self.check_statement(
                         stmt,
-                        &new_ctx,
+                        new_ctx_tree.get(ctx_id).unwrap(),
                         curr_struct_scope,
                         annotated_return_type,
                     )?;
                 }
 
-                Ok(ctx.clone())
+                Ok((new_ctx_tree, ctx_id))
             }
             ast::Statement::Return(ast::ReturnStatement { expr }) => {
                 let actual_return_type = self.check_expression(expr, ctx, curr_struct_scope)?;
@@ -428,11 +436,11 @@ impl SemanticChecker {
                         actual_return_type, annotated_return_type
                     )));
                 }
-                Ok(ctx.clone())
+                Ok((ctx.tree().clone(), ctx.id()))
             }
             ast::Statement::Expression(ast::ExpressionStatement { expr }) => {
                 let _ = self.check_expression(expr, ctx, curr_struct_scope)?;
-                Ok(ctx.clone())
+                Ok((ctx.tree().clone(), ctx.id()))
             }
         }
     }
