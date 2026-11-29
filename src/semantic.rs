@@ -739,20 +739,7 @@ impl SemanticChecker {
                 Ok(ty)
             }
             ast::Expression::Identifier(ast::Identifier { name }) => {
-                let mut ctx = &mut ctx;
-                // Find the identifier in the context, starting from the current scope,
-                // and moving up along the scope chain.
-                let props_opt = loop {
-                    let props_opt = ctx.value().get(name);
-                    if props_opt.is_some() {
-                        break Some(props_opt.unwrap());
-                    }
-                    let ctx_opt = ctx.parent();
-                    if ctx_opt.is_none() {
-                        break None;
-                    }
-                    ctx = &mut &ctx_opt.unwrap();
-                };
+                let props_opt = self.find_identifier_properties(ctx, name);
                 if props_opt.is_none() {
                     return Err(SemanticError::UnboundedIdentifier(format!(
                         "Identifier {} is not declared",
