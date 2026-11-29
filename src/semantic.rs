@@ -144,7 +144,7 @@ impl SemanticChecker {
     pub fn check_struct(
         &mut self,
         struct_def: &ast::StructDefinition,
-        ctx: &HashMap<String, IdentifierProperties>,
+        ctx: NodeRef<HashMap<String, IdentifierProperties>>,
     ) -> Result<()> {
         // Check struct fields and methods.
         // It is not allowed to use duplicate field/method names.
