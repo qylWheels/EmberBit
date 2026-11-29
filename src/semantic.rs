@@ -85,7 +85,7 @@ impl SemanticChecker {
 
     pub fn check_module(&mut self, ast: &ast::Module) -> Result<()> {
         // Collect all top definitions into context first.
-        let mut ctx = Tree::new(HashMap::new());
+        let mut ctx_tree = Tree::new(HashMap::new());
         for topdef in &ast.top_definitions {
             match topdef {
                 ast::TopDefinition::Import(_i) => {}
@@ -114,7 +114,7 @@ impl SemanticChecker {
                         return_type_mutability: f.return_type_mutability.clone(),
                         return_type: Box::new(annotated_return_type.clone()),
                     });
-                    ctx.root_mut().value().insert(
+                    ctx_tree.root_mut().value().insert(
                         f.name.clone(),
                         IdentifierProperties {
                             ty: func_type.clone(),
@@ -128,9 +128,9 @@ impl SemanticChecker {
         for topdef in &ast.top_definitions {
             match topdef {
                 ast::TopDefinition::Import(i) => self.check_import(i)?,
-                ast::TopDefinition::Struct(s) => self.check_struct(s, ctx.root())?,
+                ast::TopDefinition::Struct(s) => self.check_struct(s, ctx_tree.root())?,
                 ast::TopDefinition::Function(f) => {
-                    self.check_function(f, ctx.root(), None)?;
+                    self.check_function(f, ctx_tree.root(), None)?;
                 }
             }
         }
