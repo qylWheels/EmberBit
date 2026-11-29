@@ -533,7 +533,7 @@ impl SemanticChecker {
     pub fn check_expression_mutable(
         &mut self,
         expr: &ast::Expression,
-        ctx: &HashMap<String, IdentifierProperties>,
+        ctx: NodeRef<HashMap<String, IdentifierProperties>>,
         curr_struct_scope: Option<&str>,
     ) -> Result<bool> {
         match expr {
@@ -554,13 +554,15 @@ impl SemanticChecker {
                     ))),
                 }
             }
-            ast::Expression::Identifier(ast::Identifier { name }) => match ctx.get(name) {
-                Some(props) => Ok(props.variable),
-                None => Err(SemanticError::UnboundedIdentifier(format!(
-                    "Identifier {} is not declared",
-                    name
-                ))),
-            },
+            ast::Expression::Identifier(ast::Identifier { name }) => {
+                match self.find_identifier_properties(ctx, name) {
+                    Some(props) => Ok(props.variable),
+                    None => Err(SemanticError::UnboundedIdentifier(format!(
+                        "Identifier {} is not declared",
+                        name
+                    ))),
+                }
+            }
             // Bool literal, Integer literal and struct expression must be mutable,
             // or we can't assign it to var.
             // Binary expression always constructs a new object, so it must be mutable.
