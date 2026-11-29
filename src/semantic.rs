@@ -1,5 +1,7 @@
 use crate::ast;
 use crate::types;
+use ego_tree::NodeRef;
+use ego_tree::Tree;
 use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone)]
@@ -555,7 +557,7 @@ impl SemanticChecker {
     pub fn check_expression(
         &mut self,
         ast: &ast::Expression,
-        ctx: &HashMap<String, IdentifierProperties>,
+        ctx: &NodeRef<HashMap<String, IdentifierProperties>>,
         curr_struct_scope: Option<&str>,
     ) -> Result<types::Type> {
         let key = ast as *const ast::Expression as usize;
@@ -714,13 +716,27 @@ impl SemanticChecker {
                 Ok(ty)
             }
             ast::Expression::Identifier(ast::Identifier { name }) => {
-                let props = ctx.get(name).ok_or_else(|| {
-                    SemanticError::UnboundedIdentifier(format!(
+                let mut ctx = &mut ctx;
+                // Find the identifier in the context, starting from the current scope,
+                // and moving up along the scope chain.
+                let props_opt = loop {
+                    let props_opt = ctx.value().get(name);
+                    if props_opt.is_some() {
+                        break Some(props_opt.unwrap());
+                    }
+                    let ctx_opt = ctx.parent();
+                    if ctx_opt.is_none() {
+                        break None;
+                    }
+                    ctx = &mut &ctx_opt.unwrap();
+                };
+                if props_opt.is_none() {
+                    return Err(SemanticError::UnboundedIdentifier(format!(
                         "Identifier {} is not declared",
                         name
-                    ))
-                })?;
-                let ty = props.ty.clone();
+                    )));
+                }
+                let ty = props_opt.unwrap().ty.clone();
                 self.type_of_node.insert(key, ty.clone());
                 Ok(ty)
             }
