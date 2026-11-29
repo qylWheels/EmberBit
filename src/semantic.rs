@@ -128,9 +128,15 @@ impl SemanticChecker {
         for topdef in &ast.top_definitions {
             match topdef {
                 ast::TopDefinition::Import(i) => self.check_import(i)?,
-                ast::TopDefinition::Struct(s) => self.check_struct(s, ctx_tree.root())?,
+                ast::TopDefinition::Struct(s) => {
+                    self.check_struct(s, ctx_tree.root_mut().append(HashMap::new()).as_ref())?
+                }
                 ast::TopDefinition::Function(f) => {
-                    self.check_function(f, ctx_tree.root(), None)?;
+                    self.check_function(
+                        f,
+                        ctx_tree.root_mut().append(HashMap::new()).as_ref(),
+                        None,
+                    )?;
                 }
             }
         }
