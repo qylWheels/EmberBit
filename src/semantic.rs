@@ -440,17 +440,19 @@ impl SemanticChecker {
     pub fn check_expression_assignable(
         &mut self,
         ast: &ast::Expression,
-        ctx: &HashMap<String, IdentifierProperties>,
+        ctx: NodeRef<HashMap<String, IdentifierProperties>>,
         curr_struct_scope: Option<&str>,
     ) -> Result<bool> {
         match ast {
-            ast::Expression::Identifier(ast::Identifier { name }) => match ctx.get(name) {
-                Some(props) => Ok(props.variable),
-                None => Err(SemanticError::UnboundedIdentifier(format!(
-                    "Identifier {} is not declared",
-                    name
-                ))),
-            },
+            ast::Expression::Identifier(ast::Identifier { name }) => {
+                match self.find_identifier_properties(ctx, name) {
+                    Some(props) => Ok(props.variable),
+                    None => Err(SemanticError::UnboundedIdentifier(format!(
+                        "Identifier {} is not declared",
+                        name
+                    ))),
+                }
+            }
             ast::Expression::Index(ast::IndexExpression { base, .. }) => {
                 let base_type = self.check_expression(base, ctx, curr_struct_scope)?;
                 let variable = match base_type {
