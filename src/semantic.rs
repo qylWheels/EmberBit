@@ -59,6 +59,29 @@ impl SemanticChecker {
         Ok(type_annotation.clone())
     }
 
+    /// Find the identifier properties in the context, starting from ctx,
+    /// and moving up along the scope chain.
+    ///
+    /// Returns None if the identifier is not found.
+    pub fn find_identifier_properties<'a>(
+        &self,
+        ctx: NodeRef<'a, HashMap<String, IdentifierProperties>>,
+        name: &str,
+    ) -> Option<&'a IdentifierProperties> {
+        let mut ctx = ctx;
+        loop {
+            let props_opt = ctx.value().get(name);
+            if props_opt.is_some() {
+                break Some(props_opt.unwrap());
+            }
+            let ctx_opt = ctx.parent();
+            if ctx_opt.is_none() {
+                break None;
+            }
+            ctx = ctx_opt.unwrap();
+        }
+    }
+
     pub fn check_module(&mut self, ast: &ast::Module) -> Result<()> {
         // Collect all top definitions into context first.
         let mut ctx = HashMap::new();
