@@ -580,7 +580,7 @@ impl SemanticChecker {
     pub fn check_expression(
         &mut self,
         ast: &ast::Expression,
-        ctx: &NodeRef<HashMap<String, IdentifierProperties>>,
+        ctx: NodeRef<HashMap<String, IdentifierProperties>>,
         curr_struct_scope: Option<&str>,
     ) -> Result<types::Type> {
         let key = ast as *const ast::Expression as usize;
