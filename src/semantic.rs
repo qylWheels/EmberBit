@@ -175,10 +175,11 @@ impl SemanticChecker {
     pub fn check_function(
         &mut self,
         ast: &ast::FunctionDefinition,
-        ctx: &HashMap<String, IdentifierProperties>,
+        ctx: NodeRef<HashMap<String, IdentifierProperties>>,
         curr_struct_scope: Option<&str>,
     ) -> Result<types::FunctionType> {
-        let mut curr_ctx = ctx.clone();
+        let mut curr_ctx_tree = ctx.tree().clone();
+        let mut ctx_id = ctx.id();
 
         // Get parameter mutabilities.
         let param_mutabilities = ast
@@ -236,7 +237,7 @@ impl SemanticChecker {
 
         // Add parameters to context.
         for (mutability, name, ty) in params.iter() {
-            curr_ctx.insert(
+            curr_ctx_tree.get_mut(ctx_id).unwrap().value().insert(
                 name.clone(),
                 IdentifierProperties {
                     ty: ty.clone(),
@@ -247,8 +248,12 @@ impl SemanticChecker {
 
         // Check function body.
         for stmt in &ast.body {
-            curr_ctx =
-                self.check_statement(stmt, &curr_ctx, curr_struct_scope, &annotated_return_type)?;
+            (curr_ctx_tree, ctx_id) = self.check_statement(
+                stmt,
+                curr_ctx_tree.get(ctx_id).unwrap(),
+                curr_struct_scope,
+                &annotated_return_type,
+            )?;
         }
 
         // Check if last statement is return statement.
