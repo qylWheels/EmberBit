@@ -155,7 +155,6 @@ impl Interpreter {
             Value::Function(Function { ast }) => {
                 self.stack.push(StackFrame {
                     func: main_def.clone(),
-                    locals: HashMap::new(),
                 });
                 return self.interpret_function(unsafe { ast.as_ref().unwrap() }, &env);
             }
