@@ -1077,8 +1077,10 @@ impl SemanticChecker {
                         )));
                     }
                 }
+                let child_ctx_tree = ctx.tree().clone();
+                let child_ctx = child_ctx_tree.get(ctx.id()).unwrap();
                 let method_type =
-                    self.check_function(&method.1.clone(), ctx, Some(&struct_name))?;
+                    self.check_function(&method.1.clone(), child_ctx, Some(&struct_name))?;
 
                 let ty = types::Type::Function(method_type);
                 self.type_of_node.insert(key, ty.clone());
