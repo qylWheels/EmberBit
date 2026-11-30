@@ -230,7 +230,8 @@ impl Interpreter {
                                 then_newenv_tree = result_tree;
                                 then_newenv = then_newenv_tree.get_mut(id).unwrap();
                                 if retval.is_some() {
-                                    return Ok((newenv_tree, id, retval.clone()));
+                                    // Reflect effect of assignment.
+                                    return Ok((then_newenv_tree, env.id(), retval.clone()));
                                 }
                             }
 
@@ -249,7 +250,8 @@ impl Interpreter {
                                 else_newenv_tree = result_tree;
                                 else_newenv = else_newenv_tree.get_mut(id).unwrap();
                                 if retval.is_some() {
-                                    return Ok((newenv_tree, id, retval.clone()));
+                                    // Reflect effect of assignment.
+                                    return Ok((else_newenv_tree, env.id(), retval.clone()));
                                 }
                             }
 
@@ -282,7 +284,7 @@ impl Interpreter {
                                 body_newenv = body_newenv_tree.get_mut(id).unwrap();
                                 if retval.is_some() {
                                     // Reflect effect of assignment.
-                                    return Ok((body_newenv_tree, id, retval.clone()));
+                                    return Ok((body_newenv_tree, env.id(), retval.clone()));
                                 }
                             }
                         }
