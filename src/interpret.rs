@@ -431,7 +431,7 @@ impl Interpreter {
                         self.stack.push(StackFrame {
                             func: callee.clone(),
                         });
-                        self.interpret_function(func_ast, &newenv)
+                        self.interpret_function(func_ast, newenv.as_ref())
                     }
                     _ => unreachable!(),
                 }
