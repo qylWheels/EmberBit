@@ -189,48 +189,55 @@ impl Interpreter {
     pub fn interpret_statement(
         &mut self,
         stmt: &ast::Statement,
-        env: &HashMap<String, InnerMutableValueRef>,
+        env: NodeRef<HashMap<String, InnerMutableValueRef>>,
     ) -> InterpretResult<(
-        HashMap<String, InnerMutableValueRef>,
+        NodeRef<HashMap<String, InnerMutableValueRef>>,
         Option<InnerMutableValueRef>,
     )> {
-        let mut newenv = env.clone();
+        let mut newenv_tree = env.tree().clone();
+        let mut newenv = newenv_tree.get_mut(env.id()).unwrap();
         match stmt {
             ast::Statement::ConstDef(s) => {
-                let v = self.interpret_expression(&s.expr, &newenv)?;
-                newenv.insert(s.name.clone(), v);
+                let v = self.interpret_expression(&s.expr, newenv.as_ref())?;
+                newenv.value().insert(s.name.clone(), v);
             }
             ast::Statement::VarDef(s) => {
-                let v = self.interpret_expression(&s.expr, &newenv)?;
-                newenv.insert(s.name.clone(), v);
+                let v = self.interpret_expression(&s.expr, newenv.as_ref())?;
+                newenv.value().insert(s.name.clone(), v);
             }
             ast::Statement::Assignment(s) => {
-                let value = self.interpret_expression(&s.rhs, &newenv)?;
+                let value = self.interpret_expression(&s.rhs, newenv.as_ref())?;
                 let reference = self.interpret_lvalue_expression(&s.lhs, &mut newenv)?;
                 unsafe { *reference = value };
             }
             ast::Statement::If(s) => {
-                let condition = self.interpret_expression(&s.condition, &newenv)?;
+                let condition = self.interpret_expression(&s.condition, newenv.as_ref())?;
                 match *(condition.0.borrow()) {
                     Value::Bool(b) => {
                         if b {
                             // Execute then branch.
+                            let then_newenv_tree = newenv_tree.clone();
+                            let curr_env = then_newenv_tree.get_mut(env.id()).unwrap();
+                            let mut then_newenv = curr_env.append(HashMap::new()).as_ref();
                             for stmt in &s.then_branch {
                                 let (result_env, retval) =
-                                    self.interpret_statement(stmt, &newenv)?;
-                                newenv = result_env;
+                                    self.interpret_statement(stmt, then_newenv)?;
+                                then_newenv = result_env;
                                 if retval.is_some() {
-                                    return Ok((newenv, retval.clone()));
+                                    return Ok((newenv.as_ref(), retval.clone()));
                                 }
                             }
                         } else {
                             // Execute else branch.
+                            let else_newenv_tree = newenv_tree.clone();
+                            let curr_env = else_newenv_tree.get_mut(env.id()).unwrap();
+                            let mut else_newenv = curr_env.append(HashMap::new()).as_ref();
                             for stmt in &s.else_branch {
                                 let (result_env, retval) =
-                                    self.interpret_statement(stmt, &newenv)?;
-                                newenv = result_env;
+                                    self.interpret_statement(stmt, else_newenv)?;
+                                else_newenv = result_env;
                                 if retval.is_some() {
-                                    return Ok((newenv, retval.clone()));
+                                    return Ok((newenv.as_ref(), retval.clone()));
                                 }
                             }
                         }
