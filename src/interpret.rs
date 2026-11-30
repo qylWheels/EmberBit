@@ -271,14 +271,14 @@ impl Interpreter {
                 }
             },
             ast::Statement::Return(ast::ReturnStatement { expr }) => {
-                let value = self.interpret_expression(expr, &newenv)?;
-                return Ok((newenv, Some(value)));
+                let value = self.interpret_expression(expr, newenv.as_ref())?;
+                return Ok((newenv.as_ref(), Some(value)));
             }
             ast::Statement::Expression(s) => {
-                let _ = self.interpret_expression(&s.expr, &newenv)?;
+                let _ = self.interpret_expression(&s.expr, newenv.as_ref())?;
             }
         }
-        Ok((newenv, None))
+        Ok((newenv.as_ref(), None))
     }
 
     pub fn interpret_expression(
