@@ -266,7 +266,8 @@ impl Interpreter {
                 let mut body_newenv = curr_env.append(HashMap::new());
                 loop {
                     // Evaluate condition.
-                    let condition = self.interpret_expression(&s.condition, newenv.as_ref())?;
+                    let condition =
+                        self.interpret_expression(&s.condition, body_newenv.as_ref())?;
                     match *(condition.0.borrow()) {
                         Value::Bool(b) => {
                             if !b {
@@ -280,7 +281,8 @@ impl Interpreter {
                                 body_newenv_tree = result_tree;
                                 body_newenv = body_newenv_tree.get_mut(id).unwrap();
                                 if retval.is_some() {
-                                    return Ok((newenv_tree, id, retval.clone()));
+                                    // Reflect effect of assignment.
+                                    return Ok((body_newenv_tree, id, retval.clone()));
                                 }
                             }
                         }
