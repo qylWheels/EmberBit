@@ -233,6 +233,11 @@ impl Interpreter {
                                     return Ok((newenv_tree, id, retval.clone()));
                                 }
                             }
+
+                            // Because there may be assignment in then branch,
+                            // we must set newenv_tree to then_newenv_tree to
+                            // exhibit the effect of assignment.
+                            newenv_tree = then_newenv_tree;
                         } else {
                             // Execute else branch.
                             let mut else_newenv_tree = newenv_tree.clone();
@@ -247,6 +252,9 @@ impl Interpreter {
                                     return Ok((newenv_tree, id, retval.clone()));
                                 }
                             }
+
+                            // Same as then branch.
+                            newenv_tree = else_newenv_tree;
                         }
                     }
                     _ => unreachable!(),
