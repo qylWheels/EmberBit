@@ -247,7 +247,7 @@ impl Interpreter {
             }
             ast::Statement::While(s) => loop {
                 // Evaluate condition.
-                let condition = self.interpret_expression(&s.condition, &newenv)?;
+                let condition = self.interpret_expression(&s.condition, newenv.as_ref())?;
                 match *(condition.0.borrow()) {
                     Value::Bool(b) => {
                         if !b {
@@ -255,11 +255,15 @@ impl Interpreter {
                         }
 
                         // Execute body.
+                        let body_newenv_tree = newenv_tree.clone();
+                        let curr_env = body_newenv_tree.get_mut(env.id()).unwrap();
+                        let mut body_newenv = curr_env.append(HashMap::new()).as_ref();
                         for stmt in &s.body {
-                            let (result_env, retval) = self.interpret_statement(stmt, &newenv)?;
-                            newenv = result_env;
+                            let (result_env, retval) =
+                                self.interpret_statement(stmt, body_newenv)?;
+                            body_newenv = result_env;
                             if retval.is_some() {
-                                return Ok((newenv, retval.clone()));
+                                return Ok((newenv.as_ref(), retval.clone()));
                             }
                         }
                     }
