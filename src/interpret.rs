@@ -165,12 +165,13 @@ impl Interpreter {
     pub fn interpret_function(
         &mut self,
         func: &ast::FunctionDefinition,
-        env: &HashMap<String, InnerMutableValueRef>,
+        env: NodeRef<HashMap<String, InnerMutableValueRef>>,
     ) -> InterpretResult<InnerMutableValueRef> {
-        let mut newenv = env.clone();
+        let mut newenv_tree = env.tree().clone();
         for stmt in &func.body {
-            let (result_env, retval) = self.interpret_statement(stmt, &newenv)?;
-            newenv = result_env;
+            let (result_tree, _id, retval) =
+                self.interpret_statement(stmt, newenv_tree.get(env.id()).unwrap())?;
+            newenv_tree = result_tree;
             if retval.is_some() {
                 // Pop stack frame and return immediately.
                 self.stack.pop();
