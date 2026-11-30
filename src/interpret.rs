@@ -520,9 +520,9 @@ impl Interpreter {
         mut env: NodeMut<'a, HashMap<String, InnerMutableValueRef>>,
     ) -> InterpretResult<*mut InnerMutableValueRef> {
         match lval_expr {
-            ast::Expression::Identifier(e) => {
-                Ok(env.value().get_mut(&e.name).unwrap() as *mut InnerMutableValueRef)
-            }
+            ast::Expression::Identifier(e) => Ok(self.find_value(env.as_ref(), &e.name).unwrap()
+                as *const InnerMutableValueRef
+                as *mut InnerMutableValueRef),
             ast::Expression::Index(e) => {
                 let index = self.interpret_expression(e.index.as_ref(), env.as_ref())?;
                 let index = match *index.0.borrow() {
