@@ -212,7 +212,7 @@ impl Interpreter {
             }
             ast::Statement::Assignment(s) => {
                 let value = self.interpret_expression(&s.rhs, newenv.as_ref())?;
-                let reference = self.interpret_lvalue_expression(&s.lhs, &mut newenv)?;
+                let reference = self.interpret_lvalue_expression(&s.lhs, newenv)?;
                 unsafe { *reference = value };
             }
             ast::Statement::If(s) => {
