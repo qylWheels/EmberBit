@@ -514,15 +514,14 @@ impl Interpreter {
     pub fn interpret_lvalue_expression<'a>(
         &mut self,
         lval_expr: &ast::Expression,
-        env: &'a mut HashMap<String, InnerMutableValueRef>,
+        mut env: NodeMut<'a, HashMap<String, InnerMutableValueRef>>,
     ) -> InterpretResult<*mut InnerMutableValueRef> {
-        let env_copy = env.clone();
         match lval_expr {
             ast::Expression::Identifier(e) => {
-                Ok(env.get_mut(&e.name).unwrap() as *mut InnerMutableValueRef)
+                Ok(env.value().get_mut(&e.name).unwrap() as *mut InnerMutableValueRef)
             }
             ast::Expression::Index(e) => {
-                let index = self.interpret_expression(e.index.as_ref(), &env_copy)?;
+                let index = self.interpret_expression(e.index.as_ref(), env.as_ref())?;
                 let index = match *index.0.borrow() {
                     Value::Integer(n) if n >= 0 => n as usize,
                     _ => unreachable!(),
@@ -550,7 +549,7 @@ impl Interpreter {
                 match &mut *base.0.borrow_mut() {
                     Value::Struct(struct_val) => {
                         let field_val = struct_val.fields.get_mut(&e.field.name).unwrap();
-                        return Ok(field_val as *mut InnerMutableValueRef);
+                        return Ok(field_val);
                     }
                     _ => unreachable!(),
                 };
