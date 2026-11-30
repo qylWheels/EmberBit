@@ -127,7 +127,8 @@ impl Interpreter {
         &mut self,
         module: &ast::Module,
     ) -> InterpretResult<InnerMutableValueRef> {
-        let mut env = HashMap::new();
+        let mut env_tree = Tree::new(HashMap::new());
+        let mut env = env_tree.root_mut();
 
         for topdef in &module.top_definitions {
             match topdef {
@@ -141,12 +142,13 @@ impl Interpreter {
                             ast: f as *const ast::FunctionDefinition,
                         }))));
                     self.values.insert(value.clone());
-                    env.insert(f.name.clone(), value);
+                    env.value().insert(f.name.clone(), value);
                 }
             }
         }
 
         let main_def = env
+            .value()
             .get("main")
             .cloned()
             .ok_or(InterpretError::MissingMain)?;
@@ -156,7 +158,9 @@ impl Interpreter {
                 self.stack.push(StackFrame {
                     func: main_def.clone(),
                 });
-                return self.interpret_function(unsafe { ast.as_ref().unwrap() }, &env);
+                let mut child_env = env.append(HashMap::new());
+                return self
+                    .interpret_function(unsafe { ast.as_ref().unwrap() }, child_env.as_ref());
             }
             _ => return Err(InterpretError::MissingMain),
         }
