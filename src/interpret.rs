@@ -5,7 +5,7 @@ use std::{
     rc::Rc,
 };
 
-use ego_tree::NodeRef;
+use ego_tree::{NodeMut, NodeRef};
 
 use crate::ast;
 
@@ -76,7 +76,6 @@ pub type InterpretResult<T> = Result<T, InterpretError>;
 
 struct StackFrame {
     pub func: InnerMutableValueRef,
-    pub locals: HashMap<String, InnerMutableValueRef>,
 }
 
 pub struct Interpreter {
@@ -274,7 +273,7 @@ impl Interpreter {
     pub fn interpret_expression(
         &mut self,
         expr: &ast::Expression,
-        env: &HashMap<String, InnerMutableValueRef>,
+        env: NodeRef<HashMap<String, InnerMutableValueRef>>,
     ) -> InterpretResult<InnerMutableValueRef> {
         match expr {
             ast::Expression::Array(e) => {
@@ -378,7 +377,10 @@ impl Interpreter {
                     _ => unreachable!(),
                 }
             }
-            ast::Expression::Identifier(e) => Ok(env.get(&e.name).cloned().unwrap()),
+            ast::Expression::Identifier(e) => {
+                let value = self.find_value(env, &e.name).cloned().unwrap();
+                Ok(value)
+            }
             ast::Expression::Integer(e) => {
                 let value = InnerMutableValueRef(Rc::new(RefCell::new(Value::Integer(e.value))));
                 self.values.insert(value.clone());
@@ -404,13 +406,14 @@ impl Interpreter {
                             .iter()
                             .map(|x| x.1.clone())
                             .collect::<Vec<_>>();
-                        let mut newenv = env.clone();
+                        let env_id = env.id();
+                        let mut newenv_tree = env.tree().clone();
+                        let mut newenv = newenv_tree.get_mut(env_id).unwrap();
                         for (name, arg) in arg_names.iter().zip(args) {
-                            newenv.insert(name.clone(), arg.clone());
+                            newenv.value().insert(name.clone(), arg.clone());
                         }
                         self.stack.push(StackFrame {
                             func: callee.clone(),
-                            locals: newenv.clone(),
                         });
                         self.interpret_function(func_ast, &newenv)
                     }
