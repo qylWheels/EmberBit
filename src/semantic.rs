@@ -172,7 +172,11 @@ impl SemanticChecker {
 
         // Check methods in struct.
         for method in &struct_def.methods {
-            self.check_function(&method.1, ctx, Some(&struct_def.name))?;
+            let ctx_id = ctx.id();
+            let mut new_ctx_tree = ctx.tree().clone();
+            let mut curr_ctx = new_ctx_tree.get_mut(ctx_id).unwrap();
+            let mut new_ctx = curr_ctx.append(HashMap::new());
+            self.check_function(&method.1, new_ctx.as_ref(), Some(&struct_def.name))?;
         }
 
         Ok(())
