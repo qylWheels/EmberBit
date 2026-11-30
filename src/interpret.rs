@@ -221,26 +221,28 @@ impl Interpreter {
                     Value::Bool(b) => {
                         if b {
                             // Execute then branch.
-                            let then_newenv_tree = newenv_tree.clone();
-                            let curr_env = then_newenv_tree.get_mut(env.id()).unwrap();
-                            let mut then_newenv = curr_env.append(HashMap::new()).as_ref();
+                            let mut then_newenv_tree = newenv_tree.clone();
+                            let mut curr_env = then_newenv_tree.get_mut(env.id()).unwrap();
+                            let mut then_newenv = curr_env.append(HashMap::new());
                             for stmt in &s.then_branch {
                                 let (result_tree, id, retval) =
-                                    self.interpret_statement(stmt, then_newenv)?;
-                                then_newenv = result_tree.get(id).unwrap();
+                                    self.interpret_statement(stmt, then_newenv.as_ref())?;
+                                then_newenv_tree = result_tree;
+                                then_newenv = then_newenv_tree.get_mut(id).unwrap();
                                 if retval.is_some() {
                                     return Ok((newenv_tree, id, retval.clone()));
                                 }
                             }
                         } else {
                             // Execute else branch.
-                            let else_newenv_tree = newenv_tree.clone();
-                            let curr_env = else_newenv_tree.get_mut(env.id()).unwrap();
-                            let mut else_newenv = curr_env.append(HashMap::new()).as_ref();
+                            let mut else_newenv_tree = newenv_tree.clone();
+                            let mut curr_env = else_newenv_tree.get_mut(env.id()).unwrap();
+                            let mut else_newenv = curr_env.append(HashMap::new());
                             for stmt in &s.else_branch {
                                 let (result_tree, id, retval) =
-                                    self.interpret_statement(stmt, else_newenv)?;
-                                else_newenv = result_tree.get(id).unwrap();
+                                    self.interpret_statement(stmt, else_newenv.as_ref())?;
+                                else_newenv_tree = result_tree;
+                                else_newenv = else_newenv_tree.get_mut(id).unwrap();
                                 if retval.is_some() {
                                     return Ok((newenv_tree, id, retval.clone()));
                                 }
@@ -260,13 +262,14 @@ impl Interpreter {
                         }
 
                         // Execute body.
-                        let body_newenv_tree = newenv_tree.clone();
-                        let curr_env = body_newenv_tree.get_mut(env.id()).unwrap();
-                        let mut body_newenv = curr_env.append(HashMap::new()).as_ref();
+                        let mut body_newenv_tree = newenv.tree().clone();
+                        let mut curr_env = body_newenv_tree.get_mut(env.id()).unwrap();
+                        let mut body_newenv = curr_env.append(HashMap::new());
                         for stmt in &s.body {
                             let (result_tree, id, retval) =
-                                self.interpret_statement(stmt, body_newenv)?;
-                            body_newenv = result_tree.get(id).unwrap();
+                                self.interpret_statement(stmt, body_newenv.as_ref())?;
+                            body_newenv_tree = result_tree;
+                            body_newenv = body_newenv_tree.get_mut(id).unwrap();
                             if retval.is_some() {
                                 return Ok((newenv_tree, id, retval.clone()));
                             }
