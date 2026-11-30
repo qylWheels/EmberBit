@@ -436,18 +436,21 @@ impl SemanticChecker {
                 }
 
                 // Check body statements.
+                let curr_ctx_id = ctx.id();
                 let mut new_ctx_tree = ctx.tree().clone();
-                let mut ctx_id = ctx.id();
+                let mut curr_ctx = new_ctx_tree.get_mut(curr_ctx_id).unwrap();
+                let new_ctx = curr_ctx.append(HashMap::new());
+                let mut new_ctx_id = new_ctx.id();
                 for stmt in body {
-                    (new_ctx_tree, ctx_id) = self.check_statement(
+                    (new_ctx_tree, new_ctx_id) = self.check_statement(
                         stmt,
-                        new_ctx_tree.get(ctx_id).unwrap(),
+                        new_ctx_tree.get(new_ctx_id).unwrap(),
                         curr_struct_scope,
                         annotated_return_type,
                     )?;
                 }
 
-                Ok((new_ctx_tree, ctx_id))
+                Ok((ctx.tree().clone(), ctx.id()))
             }
             ast::Statement::Return(ast::ReturnStatement { expr }) => {
                 let actual_return_type = self.check_expression(expr, ctx, curr_struct_scope)?;
