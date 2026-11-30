@@ -5,7 +5,7 @@ use std::{
     rc::Rc,
 };
 
-use ego_tree::{NodeMut, NodeRef};
+use ego_tree::{NodeId, NodeMut, NodeRef, Tree};
 
 use crate::ast;
 
@@ -190,7 +190,8 @@ impl Interpreter {
         stmt: &ast::Statement,
         env: NodeRef<HashMap<String, InnerMutableValueRef>>,
     ) -> InterpretResult<(
-        NodeRef<HashMap<String, InnerMutableValueRef>>,
+        Tree<HashMap<String, InnerMutableValueRef>>,
+        NodeId,
         Option<InnerMutableValueRef>,
     )> {
         let mut newenv_tree = env.tree().clone();
@@ -219,11 +220,11 @@ impl Interpreter {
                             let curr_env = then_newenv_tree.get_mut(env.id()).unwrap();
                             let mut then_newenv = curr_env.append(HashMap::new()).as_ref();
                             for stmt in &s.then_branch {
-                                let (result_env, retval) =
+                                let (result_tree, id, retval) =
                                     self.interpret_statement(stmt, then_newenv)?;
-                                then_newenv = result_env;
+                                then_newenv = result_tree.get(id).unwrap();
                                 if retval.is_some() {
-                                    return Ok((newenv.as_ref(), retval.clone()));
+                                    return Ok((newenv_tree, id, retval.clone()));
                                 }
                             }
                         } else {
@@ -232,11 +233,11 @@ impl Interpreter {
                             let curr_env = else_newenv_tree.get_mut(env.id()).unwrap();
                             let mut else_newenv = curr_env.append(HashMap::new()).as_ref();
                             for stmt in &s.else_branch {
-                                let (result_env, retval) =
+                                let (result_tree, id, retval) =
                                     self.interpret_statement(stmt, else_newenv)?;
-                                else_newenv = result_env;
+                                else_newenv = result_tree.get(id).unwrap();
                                 if retval.is_some() {
-                                    return Ok((newenv.as_ref(), retval.clone()));
+                                    return Ok((newenv_tree, id, retval.clone()));
                                 }
                             }
                         }
@@ -258,11 +259,11 @@ impl Interpreter {
                         let curr_env = body_newenv_tree.get_mut(env.id()).unwrap();
                         let mut body_newenv = curr_env.append(HashMap::new()).as_ref();
                         for stmt in &s.body {
-                            let (result_env, retval) =
+                            let (result_tree, id, retval) =
                                 self.interpret_statement(stmt, body_newenv)?;
-                            body_newenv = result_env;
+                            body_newenv = result_tree.get(id).unwrap();
                             if retval.is_some() {
-                                return Ok((newenv.as_ref(), retval.clone()));
+                                return Ok((newenv_tree, id, retval.clone()));
                             }
                         }
                     }
@@ -271,13 +272,13 @@ impl Interpreter {
             },
             ast::Statement::Return(ast::ReturnStatement { expr }) => {
                 let value = self.interpret_expression(expr, newenv.as_ref())?;
-                return Ok((newenv.as_ref(), Some(value)));
+                return Ok((newenv_tree, env.id(), Some(value)));
             }
             ast::Statement::Expression(s) => {
                 let _ = self.interpret_expression(&s.expr, newenv.as_ref())?;
             }
         }
-        Ok((newenv.as_ref(), None))
+        Ok((newenv_tree, env.id(), None))
     }
 
     pub fn interpret_expression(
