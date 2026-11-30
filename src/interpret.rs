@@ -260,32 +260,39 @@ impl Interpreter {
                     _ => unreachable!(),
                 }
             }
-            ast::Statement::While(s) => loop {
-                // Evaluate condition.
-                let condition = self.interpret_expression(&s.condition, newenv.as_ref())?;
-                match *(condition.0.borrow()) {
-                    Value::Bool(b) => {
-                        if !b {
-                            break;
-                        }
+            ast::Statement::While(s) => {
+                let mut body_newenv_tree = newenv.tree().clone();
+                let mut curr_env = body_newenv_tree.get_mut(env.id()).unwrap();
+                let mut body_newenv = curr_env.append(HashMap::new());
+                loop {
+                    // Evaluate condition.
+                    let condition = self.interpret_expression(&s.condition, newenv.as_ref())?;
+                    match *(condition.0.borrow()) {
+                        Value::Bool(b) => {
+                            if !b {
+                                break;
+                            }
 
-                        // Execute body.
-                        let mut body_newenv_tree = newenv.tree().clone();
-                        let mut curr_env = body_newenv_tree.get_mut(env.id()).unwrap();
-                        let mut body_newenv = curr_env.append(HashMap::new());
-                        for stmt in &s.body {
-                            let (result_tree, id, retval) =
-                                self.interpret_statement(stmt, body_newenv.as_ref())?;
-                            body_newenv_tree = result_tree;
-                            body_newenv = body_newenv_tree.get_mut(id).unwrap();
-                            if retval.is_some() {
-                                return Ok((newenv_tree, id, retval.clone()));
+                            // Execute body.
+                            for stmt in &s.body {
+                                let (result_tree, id, retval) =
+                                    self.interpret_statement(stmt, body_newenv.as_ref())?;
+                                body_newenv_tree = result_tree;
+                                body_newenv = body_newenv_tree.get_mut(id).unwrap();
+                                if retval.is_some() {
+                                    return Ok((newenv_tree, id, retval.clone()));
+                                }
                             }
                         }
-                    }
-                    _ => unreachable!(),
+                        _ => unreachable!(),
+                    };
                 }
-            },
+
+                // Because there may be assignment in body,
+                // we must set newenv_tree to body_newenv_tree to
+                // exhibit the effect of assignment.
+                newenv_tree = body_newenv_tree;
+            }
             ast::Statement::Return(ast::ReturnStatement { expr }) => {
                 let value = self.interpret_expression(expr, newenv.as_ref())?;
                 return Ok((newenv_tree, env.id(), Some(value)));
