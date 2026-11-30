@@ -5,6 +5,8 @@ use std::{
     rc::Rc,
 };
 
+use ego_tree::NodeRef;
+
 use crate::ast;
 
 #[derive(Debug, Clone)]
@@ -91,6 +93,28 @@ impl Default for Interpreter {
 }
 
 impl Interpreter {
+    /// Find the value in the context, starting from ctx, and moving up along the scope chain.
+    ///
+    /// Returns None if the value is not found.
+    pub fn find_value<'a>(
+        &self,
+        ctx: NodeRef<'a, HashMap<String, InnerMutableValueRef>>,
+        name: &str,
+    ) -> Option<&'a InnerMutableValueRef> {
+        let mut ctx = ctx;
+        loop {
+            let props_opt = ctx.value().get(name);
+            if props_opt.is_some() {
+                break Some(props_opt.unwrap());
+            }
+            let ctx_opt = ctx.parent();
+            if ctx_opt.is_none() {
+                break None;
+            }
+            ctx = ctx_opt.unwrap();
+        }
+    }
+
     pub fn new() -> Self {
         Self {
             struct_defs: HashMap::new(),
