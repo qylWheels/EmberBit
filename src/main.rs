@@ -13,7 +13,4 @@ fn main() {
     checker.check_module(&mut module).unwrap();
     let desugarer = desugar::Desugarer::new(&checker);
     let desugared_module = desugarer.desugar_module(&module);
-    let mut interpreter = interpret::Interpreter::new();
-    let result = interpreter.interpret_module(&desugared_module).unwrap();
-    println!("{:?}", result);
 }
