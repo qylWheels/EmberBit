@@ -15,29 +15,29 @@ impl CodeGenerator {
             .top_definitions
             .iter()
             .map(|topdef| match topdef {
-                ast::TopDefinition::Struct(ast::StructDefinition {
-                    name,
-                    fields,
-                    methods,
-                }) => {
-                    let fields_tokens = fields
-                        .iter()
-                        .map(|(_, id, ty)| {
-                            let ty_tokens = self.generate_type(ty);
-                            quote! {
-                                $ty_tokens $id;
-                            }
-                        })
-                        .fold(quote! {}, |acc, field| quote! {$acc $field});
-                    quote! {
-                        struct $name {
-                            $(fields_tokens)
-                        };
-                    }
-                }
+                ast::TopDefinition::Struct(s) => self.generate_struct(s),
                 _ => quote! {},
             })
             .fold(quote!(), |acc, def| quote! {$acc $def})
+    }
+
+    fn generate_struct(&self, struct_def: &ast::StructDefinition) -> c::Tokens {
+        let name = struct_def.name.clone();
+        let fields_tokens = struct_def
+            .fields
+            .iter()
+            .map(|(_, id, ty)| {
+                let ty_tokens = self.generate_type(ty);
+                quote! {
+                    $ty_tokens $id;
+                }
+            })
+            .fold(quote! {}, |acc, field| quote! {$acc $field});
+        quote! {
+            struct $name {
+                $(fields_tokens)
+            };
+        }
     }
 
     fn generate_function(&self, func: &ast::FunctionDefinition) -> c::Tokens {}
