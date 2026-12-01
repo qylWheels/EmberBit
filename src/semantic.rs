@@ -111,7 +111,6 @@ impl SemanticChecker {
                             .zip(annotated_param_types.iter())
                             .map(|(mutability, ty)| (mutability.clone(), ty.clone()))
                             .collect(),
-                        return_type_mutability: f.return_type_mutability.clone(),
                         return_type: Box::new(annotated_return_type.clone()),
                     });
                     ctx_tree.root_mut().value().insert(
@@ -283,7 +282,6 @@ impl SemanticChecker {
                 .iter()
                 .map(|(mutability, _, ty)| (mutability.clone(), ty.clone()))
                 .collect(),
-            return_type_mutability: ast.return_type_mutability.clone(),
             return_type: Box::new(annotated_return_type),
         };
         self.type_of_node.insert(
@@ -543,7 +541,6 @@ impl SemanticChecker {
                 let assignable = match &callee_type {
                     types::Type::Function(types::FunctionType {
                         params: _,
-                        return_type_mutability,
                         return_type: _,
                     }) => {
                         if return_type_mutability == &types::Mutability::Const {
@@ -579,7 +576,6 @@ impl SemanticChecker {
                 match callee_type {
                     types::Type::Function(types::FunctionType {
                         params: _,
-                        return_type_mutability,
                         return_type: _,
                     }) => Ok(return_type_mutability == types::Mutability::Var),
                     _ => Err(SemanticError::IncompatibleType(format!(
