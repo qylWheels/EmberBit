@@ -536,27 +536,6 @@ impl SemanticChecker {
 
                 return Ok(true);
             }
-            ast::Expression::Call(ast::CallExpression { callee, args: _ }) => {
-                let callee_type = self.check_expression(callee, ctx, curr_struct_scope)?;
-                let assignable = match &callee_type {
-                    types::Type::Function(types::FunctionType {
-                        params: _,
-                        return_type: _,
-                    }) => {
-                        if return_type_mutability == &types::Mutability::Const {
-                            Ok(false)
-                        } else {
-                            Ok(true)
-                        }
-                    }
-                    other => Err(SemanticError::IncompatibleType(format!(
-                        "Callee in call expression must be a function, but it has type {:?}",
-                        other
-                    ))),
-                };
-
-                return assignable;
-            }
             _ => Ok(false),
         }
     }
