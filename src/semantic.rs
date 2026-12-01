@@ -550,19 +550,6 @@ impl SemanticChecker {
             ast::Expression::FieldAccess(ast::FieldAccessExpression { base, field: _ }) => {
                 Ok(self.check_expression_mutable(base, ctx, curr_struct_scope)?)
             }
-            ast::Expression::Call(ast::CallExpression { callee, args: _ }) => {
-                let callee_type = self.check_expression(callee, ctx, curr_struct_scope)?;
-                match callee_type {
-                    types::Type::Function(types::FunctionType {
-                        params: _,
-                        return_type: _,
-                    }) => Ok(return_type_mutability == types::Mutability::Var),
-                    _ => Err(SemanticError::IncompatibleType(format!(
-                        "Callee in call expression must be a function, but it has type {:?}",
-                        callee_type
-                    ))),
-                }
-            }
             ast::Expression::Identifier(ast::Identifier { name }) => {
                 match self.find_identifier_properties(ctx, name) {
                     Some(props) => Ok(props.variable),
@@ -574,11 +561,13 @@ impl SemanticChecker {
             }
             // Bool literal, Integer literal and struct expression must be mutable,
             // or we can't assign it to var.
-            // Binary expression always constructs a new object, so it must be mutable.
+            // Binary expression and call expression always constructs a new value,
+            // so they must be mutable.
             ast::Expression::Bool(_)
             | ast::Expression::Integer(_)
             | ast::Expression::Binary(_)
-            | ast::Expression::Struct(_) => Ok(true),
+            | ast::Expression::Struct(_)
+            | ast::Expression::Call(_) => Ok(true),
             // Method access and static method access must be immutable.
             ast::Expression::MethodAccess(_) => Ok(false),
             ast::Expression::StaticMethodAccess(_) => Ok(false),
