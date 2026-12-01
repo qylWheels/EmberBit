@@ -6,3 +6,4 @@ edition = "2024"
 [dependencies]
 winnow = "1.0"
 ego-tree = "0.11"
+pretty = "0.12"
