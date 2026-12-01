@@ -40,11 +40,17 @@ impl CodeGenerator {
         }
     }
 
-    fn generate_function(&self, func: &ast::FunctionDefinition) -> c::Tokens {}
+    fn generate_function(&self, func: &ast::FunctionDefinition) -> c::Tokens {
+        unimplemented!()
+    }
 
-    fn generate_statement(&self, stmt: &ast::Statement) -> c::Tokens {}
+    fn generate_statement(&self, stmt: &ast::Statement) -> c::Tokens {
+        unimplemented!()
+    }
 
-    fn generate_expression(&self, expr: &ast::Expression) -> c::Tokens {}
+    fn generate_expression(&self, expr: &ast::Expression) -> c::Tokens {
+        unimplemented!()
+    }
 
     fn generate_type(&self, ty: &types::Type) -> c::Tokens {
         match ty {
