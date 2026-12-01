@@ -40,6 +40,12 @@ impl CodeGenerator {
             .fold(quote!(), |acc, def| quote! {$acc $def})
     }
 
+    fn generate_function(&self, func: &ast::FunctionDefinition) -> c::Tokens {}
+
+    fn generate_statement(&self, stmt: &ast::Statement) -> c::Tokens {}
+
+    fn generate_expression(&self, expr: &ast::Expression) -> c::Tokens {}
+
     fn generate_type(&self, ty: &types::Type) -> c::Tokens {
         match ty {
             types::Type::Trivial(types::TrivialType { name }) => quote! {$name},
