@@ -50,8 +50,6 @@ pub fn parse_module<'a>(input: &mut &'a str) -> Result<ast::Module> {
 fn parse_struct_definition<'a>(input: &mut &'a str) -> Result<ast::StructDefinition> {
     let parse_field_def = (parse_visibility, multispace1, parse_id_and_type)
         .map(|(visibility, _, (id, ty))| (visibility.clone(), id.clone(), ty.clone()));
-    let parse_method_def = (parse_visibility, multispace1, parse_function)
-        .map(|(visibility, _, method)| (visibility.clone(), method.clone()));
 
     let parse_struct_def = (
         "struct",
@@ -59,13 +57,11 @@ fn parse_struct_definition<'a>(input: &mut &'a str) -> Result<ast::StructDefinit
         ws!(parse_available_name),
         '{',
         ws!(repeat(0.., ws!(terminated(ws!(parse_field_def), ';')))),
-        ws!(repeat(0.., ws!(parse_method_def))),
         '}',
     )
-        .map(|(_, _, id, _, fields, methods, _)| ast::StructDefinition {
+        .map(|(_, _, id, _, fields, _)| ast::StructDefinition {
             name: id.clone(),
             fields,
-            methods,
         });
 
     alt((parse_struct_def,)).parse_next(input)
@@ -254,28 +250,6 @@ fn parse_expression<'a>(input: &mut &'a str) -> Result<ast::Expression> {
         _ => fail
     };
     let infix_parser = alt((
-        "::".map(|_| {
-            Infix::Left(32, |_, lhs: ast::Expression, rhs: ast::Expression| {
-                let struct_name = match lhs {
-                    ast::Expression::Identifier(id) => ast::Identifier {
-                        name: id.name.clone(),
-                    },
-                    _ => panic!("Expected identifier in lhs of static method access"),
-                };
-                let method_name = match rhs {
-                    ast::Expression::Identifier(id) => ast::Identifier {
-                        name: id.name.clone(),
-                    },
-                    _ => panic!("Expected identifier in rhs of static method access"),
-                };
-                Ok(ast::Expression::StaticMethodAccess(
-                    ast::StaticMethodAccessExpression {
-                        struct_name,
-                        method_name,
-                    },
-                ))
-            })
-        }),
         alt((
             "<=".map(|_: &str| {
                 Infix::Left(20, |_, lhs: ast::Expression, rhs: ast::Expression| {
@@ -377,22 +351,6 @@ fn parse_expression<'a>(input: &mut &'a str) -> Result<ast::Expression> {
         fail,
     ));
     let postfix_parser = alt((
-        "->#".map(|_| {
-            Postfix(30, |input: &mut &str, base: ast::Expression| {
-                parse_identifier
-                    .map(|expr| {
-                        let id = match expr {
-                            ast::Expression::Identifier(id) => id.clone(),
-                            _ => panic!("Expect identifier, but got {:?}", expr),
-                        };
-                        ast::Expression::PointerMethodAccess(ast::PointerMethodAccessExpression {
-                            base: Box::new(base.clone()),
-                            method_name: id,
-                        })
-                    })
-                    .parse_next(input)
-            })
-        }),
         "->".map(|_| {
             Postfix(30, |input: &mut &str, base: ast::Expression| {
                 parse_identifier
@@ -404,22 +362,6 @@ fn parse_expression<'a>(input: &mut &'a str) -> Result<ast::Expression> {
                         ast::Expression::PointerFieldAccess(ast::PointerFieldAccessExpression {
                             base: Box::new(base.clone()),
                             field: id,
-                        })
-                    })
-                    .parse_next(input)
-            })
-        }),
-        ".#".map(|_| {
-            Postfix(30, |input: &mut &str, base: ast::Expression| {
-                parse_identifier
-                    .map(|expr| {
-                        let id = match expr {
-                            ast::Expression::Identifier(id) => id.clone(),
-                            _ => panic!("Expect identifier, but got {:?}", expr),
-                        };
-                        ast::Expression::MethodAccess(ast::MethodAccessExpression {
-                            base: Box::new(base.clone()),
-                            method_name: id,
                         })
                     })
                     .parse_next(input)
