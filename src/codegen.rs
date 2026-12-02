@@ -41,6 +41,7 @@ impl CodeGenerator {
             .iter()
             .map(|topdef| match topdef {
                 ast::TopDefinition::Struct(s) => self.generate_struct(s),
+                ast::TopDefinition::Function(f) => self.generate_function(f),
                 _ => quote! {},
             })
             .fold(quote!(), |acc, def| quote! {$acc $def});
@@ -72,7 +73,28 @@ impl CodeGenerator {
     }
 
     fn generate_function(&self, func: &ast::FunctionDefinition) -> c::Tokens {
-        unimplemented!()
+        let return_type_tokens = self.generate_type(&func.return_type);
+        let name = func.name.clone();
+        let params_tokens = func
+            .params
+            .iter()
+            .map(|(_, id, ty)| {
+                let ty_tokens = self.generate_type(ty);
+                quote! {
+                    $ty_tokens $id
+                }
+            })
+            .collect::<Vec<_>>();
+        let stmt_tokens = func
+            .body
+            .iter()
+            .map(|stmt| self.generate_statement(stmt))
+            .collect::<Vec<_>>();
+        quote! {
+            $return_type_tokens $name($(for param in params_tokens join(, ) => $param)) {
+                $(stmt_tokens)
+            }
+        }
     }
 
     fn generate_statement(&self, stmt: &ast::Statement) -> c::Tokens {
