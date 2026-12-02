@@ -101,7 +101,7 @@ impl<'a> CodeGenerator<'a> {
         quote! {
             struct $name {
                 $(for field in fields_tokens join($['\r']) => $field)
-            };
+            };$['\n']
         }
     }
 
@@ -126,7 +126,7 @@ impl<'a> CodeGenerator<'a> {
         quote! {
             $return_type_tokens $name($(for param in params_tokens join(, ) => $param)) {
                 $(stmt_tokens)
-            }
+            }$['\n']
         }
     }
 
