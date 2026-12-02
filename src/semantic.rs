@@ -630,10 +630,10 @@ impl SemanticChecker {
                     }
                 };
                 let index_type = self.check_expression(index, ctx, curr_struct_scope)?;
-                if !matches!(&index_type, types::Type::Trivial(types::TrivialType { name }) if name == "Integer")
+                if !matches!(&index_type, types::Type::Trivial(types::TrivialType { name }) if name == "i32")
                 {
                     return Err(SemanticError::IndexType(format!(
-                        "Index must be of type Integer, but {:?} is given",
+                        "Index must be of type i32, but {:?} is given",
                         index_type
                     )));
                 }
@@ -657,17 +657,17 @@ impl SemanticChecker {
                     }
                 };
 
-                if !matches!(&start_type, types::Type::Trivial(types::TrivialType { name }) if name == "Integer")
+                if !matches!(&start_type, types::Type::Trivial(types::TrivialType { name }) if name == "i32")
                 {
                     return Err(SemanticError::SliceType(format!(
-                        "Slice start must be of type Integer, but {:?} is given",
+                        "Slice start must be of type i32, but {:?} is given",
                         start_type
                     )));
                 }
-                if !matches!(&end_type, types::Type::Trivial(types::TrivialType { name }) if name == "Integer")
+                if !matches!(&end_type, types::Type::Trivial(types::TrivialType { name }) if name == "i32")
                 {
                     return Err(SemanticError::SliceType(format!(
-                        "Slice end must be of type Integer, but {:?} is given",
+                        "Slice end must be of type i32, but {:?} is given",
                         end_type
                     )));
                 }
@@ -689,14 +689,14 @@ impl SemanticChecker {
                     )));
                 }
 
-                // Check if lhs and rhs are of type Integer.
+                // Check if lhs and rhs are of type i32.
                 let is_integer_type = |id: &str, ty: &types::Type| {
                     let err = SemanticError::IncompatibleType(format!(
-                        "Binary expression {} must be of type Integer, but {:?} is given",
+                        "Binary expression {} must be of type i32, but {:?} is given",
                         id, ty
                     ));
                     match ty {
-                        types::Type::Trivial(types::TrivialType { name }) if name == "Integer" => {
+                        types::Type::Trivial(types::TrivialType { name }) if name == "i32" => {
                             Ok(())
                         }
                         _ => Err(err),
@@ -726,7 +726,7 @@ impl SemanticChecker {
             }
             ast::Expression::Integer(ast::IntegerLiteral { value: _ }) => {
                 let ty = types::Type::Trivial(types::TrivialType {
-                    name: "Integer".to_string(),
+                    name: "i32".to_string(),
                 });
                 self.type_of_node.insert(key, ty.clone());
                 Ok(ty)
