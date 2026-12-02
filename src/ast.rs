@@ -29,7 +29,6 @@ pub enum Visibility {
 pub struct StructDefinition {
     pub name: String,
     pub fields: Vec<(Visibility, String, Type)>,
-    pub methods: Vec<(Visibility, FunctionDefinition)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -107,10 +106,7 @@ pub enum Expression {
     Identifier(Identifier),
     Struct(StructExpression),
     FieldAccess(FieldAccessExpression),
-    MethodAccess(MethodAccessExpression),
     PointerFieldAccess(PointerFieldAccessExpression),
-    PointerMethodAccess(PointerMethodAccessExpression),
-    StaticMethodAccess(StaticMethodAccessExpression),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -193,21 +189,9 @@ pub struct FieldAccessExpression {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct MethodAccessExpression {
-    pub base: Box<Expression>,
-    pub method_name: Identifier,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct PointerFieldAccessExpression {
     pub base: Box<Expression>,
     pub field: Identifier,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct PointerMethodAccessExpression {
-    pub base: Box<Expression>,
-    pub method_name: Identifier,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
