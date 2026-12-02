@@ -377,7 +377,7 @@ fn parse_expression<'a>(input: &mut &'a str) -> Result<ast::Expression> {
         fail,
     ));
     let postfix_parser = alt((
-        "->[method].".map(|_| {
+        "->#".map(|_| {
             Postfix(30, |input: &mut &str, base: ast::Expression| {
                 parse_identifier
                     .map(|expr| {
@@ -393,7 +393,7 @@ fn parse_expression<'a>(input: &mut &'a str) -> Result<ast::Expression> {
                     .parse_next(input)
             })
         }),
-        "->[field].".map(|_| {
+        "->".map(|_| {
             Postfix(30, |input: &mut &str, base: ast::Expression| {
                 parse_identifier
                     .map(|expr| {
@@ -409,7 +409,7 @@ fn parse_expression<'a>(input: &mut &'a str) -> Result<ast::Expression> {
                     .parse_next(input)
             })
         }),
-        ".[method].".map(|_| {
+        ".#".map(|_| {
             Postfix(30, |input: &mut &str, base: ast::Expression| {
                 parse_identifier
                     .map(|expr| {
@@ -425,7 +425,7 @@ fn parse_expression<'a>(input: &mut &'a str) -> Result<ast::Expression> {
                     .parse_next(input)
             })
         }),
-        ".[field].".map(|_| {
+        ".".map(|_| {
             Postfix(30, |input: &mut &str, base: ast::Expression| {
                 parse_identifier
                     .map(|expr| {
