@@ -1,3 +1,5 @@
+use std::{collections::HashMap, ffi::*};
+
 use crate::semantic;
 use genco::prelude::*;
 
@@ -6,11 +8,39 @@ use crate::{ast, types};
 #[derive(Debug, Clone)]
 pub struct CodeGenerator<'a> {
     semantic_checker: &'a semantic::SemanticChecker,
+    /// Map of integer length to unsigned integer type name in C.
+    uint_map: HashMap<usize, String>,
+    /// Map of integer length to signed integer type name in C.
+    sint_map: HashMap<usize, String>,
 }
 
 impl<'a> CodeGenerator<'a> {
     pub fn new(semantic_checker: &'a semantic::SemanticChecker) -> Self {
-        Self { semantic_checker }
+        // Initialize the uint_map.
+        let uint_map_vec = vec![
+            (size_of::<c_uchar>(), "unsigned char".to_string()),
+            (size_of::<c_ushort>(), "unsigned short".to_string()),
+            (size_of::<c_uint>(), "unsigned int".to_string()),
+            (size_of::<c_ulong>(), "unsigned long".to_string()),
+            (size_of::<c_ulonglong>(), "unsigned long long".to_string()),
+        ];
+        let uint_map = uint_map_vec.into_iter().collect::<HashMap<usize, String>>();
+
+        // Initialize the sint_map.
+        let sint_map_vec = vec![
+            (size_of::<c_char>(), "char".to_string()),
+            (size_of::<c_short>(), "short".to_string()),
+            (size_of::<c_int>(), "int".to_string()),
+            (size_of::<c_long>(), "long".to_string()),
+            (size_of::<c_longlong>(), "long long".to_string()),
+        ];
+        let sint_map = sint_map_vec.into_iter().collect::<HashMap<usize, String>>();
+
+        Self {
+            semantic_checker,
+            uint_map,
+            sint_map,
+        }
     }
 
     pub fn generate_module(&self, module: &ast::Module) -> c::Tokens {
