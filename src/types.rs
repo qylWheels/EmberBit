@@ -7,6 +7,8 @@ pub enum Mutability {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Type {
     Trivial(TrivialType),
+    ImmutablePointer(Box<Type>),
+    MutablePointer(Box<Type>),
     Array(ArrayType),
     Slice(SliceType),
     Tuple(TupleType),
