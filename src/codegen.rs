@@ -11,14 +11,45 @@ impl CodeGenerator {
     }
 
     pub fn generate_module(&self, module: &ast::Module) -> c::Tokens {
-        module
+        // Generate forward declarations.
+        let forward_decls_tokens = module
+            .top_definitions
+            .iter()
+            .map(|topdef| match topdef {
+                ast::TopDefinition::Struct(s) => quote! { struct $(s.name.clone());$['\r'] },
+                ast::TopDefinition::Function(f) => {
+                    let return_type_tokens = self.generate_type(&f.return_type);
+                    let name = f.name.clone();
+                    let params_tokens = f
+                        .params
+                        .iter()
+                        .map(|(_, id, ty)| {
+                            let ty_tokens = self.generate_type(ty);
+                            quote! {
+                                $ty_tokens $id
+                            }
+                        })
+                        .collect::<Vec<_>>();
+                    quote! {$return_type_tokens $name($(for param in params_tokens join(, ) => $param));$['\r']}
+                }
+                _ => quote! {},
+            })
+            .collect::<Vec<_>>();
+
+        let module_tokens = module
             .top_definitions
             .iter()
             .map(|topdef| match topdef {
                 ast::TopDefinition::Struct(s) => self.generate_struct(s),
                 _ => quote! {},
             })
-            .fold(quote!(), |acc, def| quote! {$acc $def})
+            .fold(quote!(), |acc, def| quote! {$acc $def});
+
+        quote! {
+            $(forward_decls_tokens)
+            $['\n']
+            $(module_tokens)
+        }
     }
 
     fn generate_struct(&self, struct_def: &ast::StructDefinition) -> c::Tokens {
