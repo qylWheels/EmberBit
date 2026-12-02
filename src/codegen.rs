@@ -1,13 +1,16 @@
+use crate::semantic;
 use genco::prelude::*;
 
 use crate::{ast, types};
 
 #[derive(Debug, Clone)]
-pub struct CodeGenerator;
+pub struct CodeGenerator<'a> {
+    semantic_checker: &'a semantic::SemanticChecker,
+}
 
-impl CodeGenerator {
-    pub fn new() -> Self {
-        Self {}
+impl<'a> CodeGenerator<'a> {
+    pub fn new(semantic_checker: &'a semantic::SemanticChecker) -> Self {
+        Self { semantic_checker }
     }
 
     pub fn generate_module(&self, module: &ast::Module) -> c::Tokens {
