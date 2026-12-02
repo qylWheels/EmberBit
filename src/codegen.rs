@@ -101,7 +101,80 @@ impl<'a> CodeGenerator<'a> {
     }
 
     fn generate_statement(&self, stmt: &ast::Statement) -> c::Tokens {
-        unimplemented!()
+        match stmt {
+            ast::Statement::ConstDef(ast::ConstDefStatement { name, ty, expr })
+            | ast::Statement::VarDef(ast::VarDefStatement { name, ty, expr }) => {
+                let ty_tokens = match ty {
+                    Some(ty) => self.generate_type(ty),
+                    None => {
+                        self.generate_type(self.semantic_checker.get_type_of_node(expr).unwrap())
+                    }
+                };
+                let expr_tokens = self.generate_expression(expr);
+                let qualifier = if matches!(stmt, ast::Statement::ConstDef(_)) {
+                    "const"
+                } else {
+                    ""
+                };
+                quote! {
+                    $qualifier $ty_tokens $name = $expr_tokens;
+                }
+            }
+            ast::Statement::Assignment(ast::AssignmentStatement { lhs, rhs }) => {
+                let lhs_tokens = self.generate_expression(lhs);
+                let rhs_tokens = self.generate_expression(rhs);
+                quote! {
+                    $lhs_tokens = $rhs_tokens;
+                }
+            }
+            ast::Statement::If(ast::IfStatement {
+                condition,
+                then_branch,
+                else_branch,
+            }) => {
+                let cond_tokens = self.generate_expression(condition);
+                let then_branch_tokens = then_branch
+                    .iter()
+                    .map(|stmt| self.generate_statement(stmt))
+                    .collect::<Vec<_>>();
+                let else_branch_tokens = else_branch
+                    .iter()
+                    .map(|stmt| self.generate_statement(stmt))
+                    .collect::<Vec<_>>();
+
+                quote! {
+                    if ($cond_tokens) {
+                        $then_branch_tokens
+                    } else {
+                        $else_branch_tokens
+                    }
+                }
+            }
+            ast::Statement::While(ast::WhileStatement { condition, body }) => {
+                let cond_tokens = self.generate_expression(condition);
+                let body_tokens = body
+                    .iter()
+                    .map(|stmt| self.generate_statement(stmt))
+                    .collect::<Vec<_>>();
+                quote! {
+                    while ($cond_tokens) {
+                        $(body_tokens)
+                    }
+                }
+            }
+            ast::Statement::Return(ast::ReturnStatement { expr }) => {
+                let expr_tokens = self.generate_expression(expr);
+                quote! {
+                    return $expr_tokens;
+                }
+            }
+            ast::Statement::Expression(ast::ExpressionStatement { expr }) => {
+                let expr_tokens = self.generate_expression(expr);
+                quote! {
+                    $expr_tokens;
+                }
+            }
+        }
     }
 
     fn generate_expression(&self, expr: &ast::Expression) -> c::Tokens {
