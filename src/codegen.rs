@@ -88,7 +88,51 @@ impl<'a> CodeGenerator<'a> {
 
     fn generate_struct(&self, struct_def: &ast::StructDefinition) -> c::Tokens {
         let name = struct_def.name.clone();
-        let fields_tokens = struct_def
+
+        let method_forward_def_tokens = struct_def
+            .methods
+            .iter()
+            .map(|(_, func)| {
+                let return_type_tokens = self.generate_type(&func.return_type);
+                let id = func.name.clone();
+                let params_tokens = func
+                    .params
+                    .iter()
+                    .map(|(_, id, ty)| {
+                        let ty_tokens = self.generate_type(ty);
+                        quote! {
+                            $ty_tokens $id
+                        }
+                    })
+                    .collect::<Vec<_>>();
+                quote! {$return_type_tokens $id($(for param in params_tokens join(, ) => $param));$['\r']}
+            })
+            .collect::<Vec<_>>();
+        let method_def_tokens = struct_def
+            .methods
+            .iter()
+            .map(|(_, func)| self.generate_function(func))
+            .collect::<Vec<_>>();
+        let method_pointer_typedef_tokens = struct_def
+            .methods
+            .iter()
+            .map(|(_, func)| {
+                let return_type_tokens = self.generate_type(&func.return_type);
+                let name = func.name.clone();
+                let params_tokens = func
+                    .params
+                    .iter()
+                    .map(|(_, id, ty)| {
+                        let ty_tokens = self.generate_type(ty);
+                        quote! {
+                            $ty_tokens $id
+                        }
+                    })
+                    .collect::<Vec<_>>();
+                quote! { typedef $return_type_tokens (*$(name)_func)($(for param in params_tokens join(, ) => $param));$['\r']}
+            })
+            .collect::<Vec<_>>();
+        let mut fields_tokens = struct_def
             .fields
             .iter()
             .map(|(_, id, ty)| {
@@ -97,10 +141,23 @@ impl<'a> CodeGenerator<'a> {
                     $ty_tokens $id;
                 }
             })
-            .fold(quote! {}, |acc, field| quote! {$acc $field});
+            .collect::<Vec<_>>();
+        fields_tokens.extend(
+            struct_def
+                .methods
+                .iter()
+                .map(
+                    |(_, func)| quote! { $(func.name.clone())_func $(func.name.clone())_func_ptr; },
+                )
+                .collect::<Vec<_>>()
+                .into_iter(),
+        );
         quote! {
+            $(for forward_def in method_forward_def_tokens join(;$['\r']) => $forward_def)
+            $(for def in method_def_tokens join($['\r']) => $def)
+            $(for typedef in method_pointer_typedef_tokens join(;$['\r']) => $typedef)
             struct $name {
-                $(fields_tokens)
+                $(for field in fields_tokens join($['\r']) => $field)
             };
         }
     }
@@ -136,9 +193,8 @@ impl<'a> CodeGenerator<'a> {
             | ast::Statement::VarDef(ast::VarDefStatement { name, ty, expr }) => {
                 let ty_tokens = match ty {
                     Some(ty) => self.generate_type(ty),
-                    None => {
-                        self.generate_type(self.semantic_checker.get_type_of_node(expr).unwrap())
-                    }
+                    None => self
+                        .generate_type(self.semantic_checker.get_type_of_expression(expr).unwrap()),
                 };
                 let expr_tokens = self.generate_expression(expr);
                 let qualifier = if matches!(stmt, ast::Statement::ConstDef(_)) {
