@@ -251,14 +251,17 @@ impl<'a> CodeGenerator<'a> {
     fn generate_type(&self, ty: &types::Type) -> c::Tokens {
         match ty {
             types::Type::Trivial(types::TrivialType { name }) => match name.as_str() {
+                // Unsigned integers.
                 "u8" => quote! { $(self.uint_map.get(&1).unwrap()) },
                 "u16" => quote! { $(self.uint_map.get(&2).unwrap()) },
                 "u32" => quote! { $(self.uint_map.get(&4).unwrap()) },
                 "u64" => quote! { $(self.uint_map.get(&8).unwrap()) },
+                // Signed integers.
                 "i8" => quote! { $(self.sint_map.get(&1).unwrap()) },
                 "i16" => quote! { $(self.sint_map.get(&2).unwrap()) },
                 "i32" => quote! { $(self.sint_map.get(&4).unwrap()) },
                 "i64" => quote! { $(self.sint_map.get(&8).unwrap()) },
+                // Other types.
                 _ => quote! { $name },
             },
             _ => quote! {},
