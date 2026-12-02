@@ -1047,6 +1047,9 @@ impl SemanticChecker {
                 self.type_of_expr.insert(key, ty.clone());
                 Ok(ty)
             }
+            ast::Expression::PointerMethodAccess(_) => {
+                panic!("Pointer method access expression shouldn't used independently")
+            }
             ast::Expression::StaticMethodAccess(ast::StaticMethodAccessExpression {
                 struct_name,
                 method_name,
