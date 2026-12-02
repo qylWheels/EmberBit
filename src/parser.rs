@@ -209,6 +209,10 @@ fn parse_statement<'a>(input: &mut &'a str) -> Result<ast::Statement> {
 fn parse_type<'a>(input: &mut &'a str) -> Result<types::Type> {
     let parse_trivial_type =
         parse_available_name.map(|s: String| types::Type::Trivial(types::TrivialType { name: s }));
+    let parse_immutable_pointer_type =
+        ("*const", ws!(parse_type)).map(|(_, ty)| types::Type::ImmutablePointer(Box::new(ty)));
+    let parse_mutable_pointer_type =
+        ("*var", ws!(parse_type)).map(|(_, ty)| types::Type::MutablePointer(Box::new(ty)));
     let parse_function_type = (
         '(',
         ws!(separated(
@@ -236,7 +240,13 @@ fn parse_type<'a>(input: &mut &'a str) -> Result<types::Type> {
                 })
             },
         );
-    alt((parse_function_type, parse_trivial_type)).parse_next(input)
+    alt((
+        parse_function_type,
+        parse_immutable_pointer_type,
+        parse_mutable_pointer_type,
+        parse_trivial_type,
+    ))
+    .parse_next(input)
 }
 
 fn parse_expression<'a>(input: &mut &'a str) -> Result<ast::Expression> {
