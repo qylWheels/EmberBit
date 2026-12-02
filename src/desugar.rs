@@ -251,7 +251,10 @@ impl<'a> Desugarer<'a> {
                 })
             }
             Expression::MethodAccess(MethodAccessExpression { base, method_name }) => {
-                let base_type = self.semantic_checker.get_type_of_node(&**base).unwrap();
+                let base_type = self
+                    .semantic_checker
+                    .get_type_of_expression(&**base)
+                    .unwrap();
                 let struct_name = match base_type {
                     types::Type::Trivial(types::TrivialType { name }) => name.clone(),
                     _ => unreachable!(),
