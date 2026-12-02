@@ -1,21 +1,21 @@
 struct Point {
-    private x: Integer;
-    private y: Integer;
-    private z: Integer;
+    private x: i32;
+    private y: i32;
+    private z: i32;
 
-    public func new(var x: Integer, var y: Integer, var z: Integer) Self {
+    public func new(var x: i32, var y: i32, var z: i32) Self {
         return Point { x: x, y: y, z: z };
     }
 
-    public func get_x(const self: Self) Integer {
+    public func get_x(const self: Self) i32 {
         return self.x;
     }
 
-    public func get_y(const self: Self) Integer {
+    public func get_y(const self: Self) i32 {
         return self.y;
     }
 
-    public func get_z(const self: Self) Integer {
+    public func get_z(const self: Self) i32 {
         return self.z;
     }
 }
@@ -33,7 +33,7 @@ struct Line {
         return self;
     }
 
-    public func length_2(const self: Self) Integer {
+    public func length_2(const self: Self) i32 {
         const start_x = self.start->get_x();
         const start_y = self.start->get_y();
         const start_z = self.start->get_z();
@@ -46,7 +46,7 @@ struct Line {
     }
 }
 
-func fibonacci(const n: Integer) Integer {
+func fibonacci(const n: i32) i32 {
     var result = 0;
     if n <= 2 {
         return 1;
@@ -56,7 +56,7 @@ func fibonacci(const n: Integer) Integer {
     return -1;
 }
 
-func main() Integer {
+func main() i32 {
     var p1 = Point::new(1, 2, 3);
     var p2 = Point::new(2, 3, 5);
 
