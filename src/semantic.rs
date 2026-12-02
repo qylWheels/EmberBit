@@ -923,6 +923,49 @@ impl SemanticChecker {
                 self.type_of_expr.insert(key, ty.clone());
                 Ok(ty)
             }
+            ast::Expression::PointerFieldAccess(ast::PointerFieldAccessExpression {
+                base,
+                field,
+            }) => {
+                // Check type of base expression.
+                let base_type = self.check_expression(base, ctx, curr_struct_scope)?;
+
+                // Get struct name.
+                let struct_name = match &base_type {
+                    types::Type::ImmutablePointer(ty) | types::Type::MutablePointer(ty) => {
+                        match &**ty {
+                            types::Type::Trivial(types::TrivialType { name }) => name.clone(),
+                            _ => Err(SemanticError::IncompatibleType(format!(
+                                "Base expression must be of type pointer to a struct, but {:?} is given",
+                                base_type
+                            )))?,
+                        }
+                    }
+                    _ => Err(SemanticError::IncompatibleType(format!(
+                        "Base expression must be of type pointer to a struct, but {:?} is given",
+                        base_type
+                    )))?,
+                };
+
+                // Get struct type information.
+                let struct_type_info =
+                    self.struct_type_info
+                        .get(&struct_name)
+                        .ok_or(SemanticError::NoType(format!(
+                            "Type {} is not defined",
+                            &struct_name
+                        )))?;
+
+                // Get field type.
+                let (_, _, field_type) = struct_type_info
+                    .fields
+                    .iter()
+                    .find(|(_, name, _)| name == &field.name)
+                    .unwrap();
+
+                self.type_of_expr.insert(key, field_type.clone());
+                Ok(field_type.clone())
+            }
         }
     }
 }
