@@ -108,6 +108,8 @@ pub enum Expression {
     Struct(StructExpression),
     FieldAccess(FieldAccessExpression),
     MethodAccess(MethodAccessExpression),
+    PointerFieldAccess(PointerFieldAccessExpression),
+    PointerMethodAccess(PointerMethodAccessExpression),
     StaticMethodAccess(StaticMethodAccessExpression),
 }
 
@@ -192,6 +194,18 @@ pub struct FieldAccessExpression {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct MethodAccessExpression {
+    pub base: Box<Expression>,
+    pub method_name: Identifier,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct PointerFieldAccessExpression {
+    pub base: Box<Expression>,
+    pub field: Identifier,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct PointerMethodAccessExpression {
     pub base: Box<Expression>,
     pub method_name: Identifier,
 }
