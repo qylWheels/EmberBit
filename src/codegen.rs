@@ -121,7 +121,7 @@ impl<'a> CodeGenerator<'a> {
         let stmt_tokens = func
             .body
             .iter()
-            .map(|stmt| self.generate_statement(stmt))
+            .map(|stmt| quote! { $(self.generate_statement(stmt))$['\r'] })
             .collect::<Vec<_>>();
         quote! {
             $return_type_tokens $name($(for param in params_tokens join(, ) => $param)) {
