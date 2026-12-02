@@ -2,48 +2,11 @@ struct Point {
     private x: i32;
     private y: i32;
     private z: i32;
-
-    public func new(var x: i32, var y: i32, var z: i32) Self {
-        return Point { x: x, y: y, z: z };
-    }
-
-    public func get_x(const self: Self) i32 {
-        return self.x;
-    }
-
-    public func get_y(const self: Self) i32 {
-        return self.y;
-    }
-
-    public func get_z(const self: Self) i32 {
-        return self.z;
-    }
 }
 
 struct Line {
     private start: Point;
     private end: Point;
-
-    public func new(var start: Point, var end: Point) Self {
-        return Line { start: start, end: end };
-    }
-
-    public func set_start(var self: Self, var new_start: Point) Self {
-        self.start = new_start;
-        return self;
-    }
-
-    public func length_2(const self: Self) i32 {
-        const start_x = self.start->get_x();
-        const start_y = self.start->get_y();
-        const start_z = self.start->get_z();
-        const end_x = self.end->get_x();
-        const end_y = self.end->get_y();
-        const end_z = self.end->get_z();
-
-        return (start_x - end_x) * (start_x - end_x) + (start_y - end_y) * (start_y - end_y)
-            + (start_z - end_z) * (start_z - end_z);
-    }
 }
 
 func fibonacci(const n: i32) i32 {
