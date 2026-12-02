@@ -284,10 +284,7 @@ impl SemanticChecker {
                 .collect(),
             return_type: Box::new(annotated_return_type),
         };
-        self.type_of_node.insert(
-            ast as *const ast::FunctionDefinition as usize,
-            types::Type::Function(ty.clone()),
-        );
+
         Ok(ty)
     }
 
