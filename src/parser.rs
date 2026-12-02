@@ -377,7 +377,7 @@ fn parse_expression<'a>(input: &mut &'a str) -> Result<ast::Expression> {
         fail,
     ));
     let postfix_parser = alt((
-        "->".map(|_| {
+        "->[method].".map(|_| {
             Postfix(30, |input: &mut &str, base: ast::Expression| {
                 parse_identifier
                     .map(|expr| {
@@ -385,9 +385,25 @@ fn parse_expression<'a>(input: &mut &'a str) -> Result<ast::Expression> {
                             ast::Expression::Identifier(id) => id.clone(),
                             _ => panic!("Expect identifier, but got {:?}", expr),
                         };
-                        ast::Expression::MethodAccess(ast::MethodAccessExpression {
+                        ast::Expression::PointerMethodAccess(ast::PointerMethodAccessExpression {
                             base: Box::new(base.clone()),
                             method_name: id,
+                        })
+                    })
+                    .parse_next(input)
+            })
+        }),
+        "->[field].".map(|_| {
+            Postfix(30, |input: &mut &str, base: ast::Expression| {
+                parse_identifier
+                    .map(|expr| {
+                        let id = match expr {
+                            ast::Expression::Identifier(id) => id.clone(),
+                            _ => panic!("Expect identifier, but got {:?}", expr),
+                        };
+                        ast::Expression::PointerFieldAccess(ast::PointerFieldAccessExpression {
+                            base: Box::new(base.clone()),
+                            field: id,
                         })
                     })
                     .parse_next(input)
