@@ -549,9 +549,6 @@ impl SemanticChecker {
             | ast::Expression::Binary(_)
             | ast::Expression::Struct(_)
             | ast::Expression::Call(_) => Ok(true),
-            // Method access and static method access must be immutable.
-            ast::Expression::MethodAccess(_) => Ok(false),
-            ast::Expression::StaticMethodAccess(_) => Ok(false),
             other => {
                 unimplemented!("We won't implement {:?} now", other)
             }
