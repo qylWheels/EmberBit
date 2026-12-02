@@ -580,7 +580,7 @@ impl SemanticChecker {
         ctx: NodeRef<HashMap<String, IdentifierProperties>>,
         curr_struct_scope: Option<&str>,
     ) -> Result<types::Type> {
-        let key = ast as *const ast::Expression as usize;
+        let key = ast.clone();
         match ast {
             ast::Expression::Array(ast::ArrayExpression { elements }) => {
                 let types = elements
@@ -602,7 +602,7 @@ impl SemanticChecker {
                     elem_type: Box::new(types[0].clone()),
                     size: elements.len() as i64,
                 });
-                self.type_of_node.insert(key, ty.clone());
+                self.type_of_expr.insert(key, ty.clone());
                 Ok(ty)
             }
             ast::Expression::Tuple(ast::TupleExpression { elements }) => {
@@ -611,7 +611,7 @@ impl SemanticChecker {
                     .map(|e| self.check_expression(e, ctx, curr_struct_scope))
                     .collect::<Result<Vec<_>>>()?;
                 let ty = types::Type::Tuple(types::TupleType { elem_types: types });
-                self.type_of_node.insert(key, ty.clone());
+                self.type_of_expr.insert(key, ty.clone());
                 Ok(ty)
             }
             ast::Expression::Index(ast::IndexExpression { base, index }) => {
@@ -634,7 +634,7 @@ impl SemanticChecker {
                         index_type
                     )));
                 }
-                self.type_of_node.insert(key, elem_type.clone());
+                self.type_of_expr.insert(key, elem_type.clone());
                 Ok(elem_type)
             }
             ast::Expression::Slice(ast::SliceExpression { base, start, end }) => {
@@ -673,7 +673,7 @@ impl SemanticChecker {
                     elem_type: Box::new(elem_type),
                 });
 
-                self.type_of_node.insert(key, ty.clone());
+                self.type_of_expr.insert(key, ty.clone());
                 Ok(ty)
             }
             ast::Expression::Binary(ast::BinaryExpression { lhs, rhs, op }) => {
@@ -718,21 +718,21 @@ impl SemanticChecker {
                     }),
                 };
 
-                self.type_of_node.insert(key, ty.clone());
+                self.type_of_expr.insert(key, ty.clone());
                 Ok(ty)
             }
             ast::Expression::Integer(ast::IntegerLiteral { value: _ }) => {
                 let ty = types::Type::Trivial(types::TrivialType {
                     name: "i32".to_string(),
                 });
-                self.type_of_node.insert(key, ty.clone());
+                self.type_of_expr.insert(key, ty.clone());
                 Ok(ty)
             }
             ast::Expression::Bool(ast::BoolLiteral { value: _ }) => {
                 let ty = types::Type::Trivial(types::TrivialType {
                     name: "Bool".to_string(),
                 });
-                self.type_of_node.insert(key, ty.clone());
+                self.type_of_expr.insert(key, ty.clone());
                 Ok(ty)
             }
             ast::Expression::Identifier(ast::Identifier { name }) => {
@@ -744,7 +744,7 @@ impl SemanticChecker {
                     )));
                 }
                 let ty = props_opt.unwrap().ty.clone();
-                self.type_of_node.insert(key, ty.clone());
+                self.type_of_expr.insert(key, ty.clone());
                 Ok(ty)
             }
             ast::Expression::Call(ast::CallExpression { callee, args }) => {
@@ -808,9 +808,9 @@ impl SemanticChecker {
                         // Note: The first argument is the receiver, which must be checked.
                         let mut arg_types = arg_types.clone();
                         let base_type = self
-                            .type_of_node
+                            .type_of_expr
                             .iter()
-                            .find(|(key, _)| **key == (&**base as *const ast::Expression as usize))
+                            .find(|(key, _)| **key == (**base))
                             .unwrap()
                             .1;
                         arg_types.insert(0, base_type.clone());
@@ -879,7 +879,7 @@ impl SemanticChecker {
                     }
                 };
 
-                self.type_of_node.insert(key, ty.clone());
+                self.type_of_expr.insert(key, ty.clone());
                 Ok(ty)
             }
             ast::Expression::Struct(ast::StructExpression { name, fields }) => {
@@ -948,7 +948,7 @@ impl SemanticChecker {
                 }
 
                 let ty = types::Type::Trivial(types::TrivialType { name: struct_name });
-                self.type_of_node.insert(key, ty.clone());
+                self.type_of_expr.insert(key, ty.clone());
                 Ok(ty)
             }
             ast::Expression::FieldAccess(ast::FieldAccessExpression { base, field }) => {
@@ -1001,7 +1001,7 @@ impl SemanticChecker {
                 let ty = field_type.clone();
 
                 // Store type of node.
-                self.type_of_node.insert(key, ty.clone());
+                self.type_of_expr.insert(key, ty.clone());
                 Ok(ty)
             }
             ast::Expression::MethodAccess(ast::MethodAccessExpression { base, method_name }) => {
@@ -1044,7 +1044,7 @@ impl SemanticChecker {
                     self.check_function(&method.1.clone(), child_ctx, Some(&struct_name))?;
 
                 let ty = types::Type::Function(method_type);
-                self.type_of_node.insert(key, ty.clone());
+                self.type_of_expr.insert(key, ty.clone());
                 Ok(ty)
             }
             ast::Expression::StaticMethodAccess(ast::StaticMethodAccessExpression {
@@ -1088,7 +1088,7 @@ impl SemanticChecker {
                 let ty = self.check_function(&method_def.clone(), ctx, Some(&struct_name))?;
                 let ty = types::Type::Function(ty);
 
-                self.type_of_node.insert(key, ty.clone());
+                self.type_of_expr.insert(key, ty.clone());
                 Ok(ty)
             }
         }
