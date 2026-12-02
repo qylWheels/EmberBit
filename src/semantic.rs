@@ -36,20 +36,20 @@ pub struct SemanticChecker {
     /// Struct type information.
     struct_type_info: HashMap<String, ast::StructDefinition>,
 
-    /// Type of node. usize is node address.
-    type_of_node: HashMap<usize, types::Type>,
+    /// Type of expression.
+    type_of_expr: HashMap<ast::Expression, types::Type>,
 }
 
 impl SemanticChecker {
     pub fn new() -> Self {
         Self {
             struct_type_info: HashMap::new(),
-            type_of_node: HashMap::new(),
+            type_of_expr: HashMap::new(),
         }
     }
 
-    pub fn get_type_of_node<T>(&self, node: &T) -> Option<&types::Type> {
-        self.type_of_node.get(&(node as *const _ as usize))
+    pub fn get_type_of_expression(&self, expr: &ast::Expression) -> Option<&types::Type> {
+        self.type_of_expr.get(expr)
     }
 
     pub fn get_struct_type_info(&self, struct_name: &str) -> Option<&ast::StructDefinition> {
