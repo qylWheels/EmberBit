@@ -178,7 +178,44 @@ impl<'a> CodeGenerator<'a> {
     }
 
     fn generate_expression(&self, expr: &ast::Expression) -> c::Tokens {
-        unimplemented!()
+        match expr {
+            ast::Expression::Binary(ast::BinaryExpression { lhs, op, rhs }) => {
+                let lhs_tokens = self.generate_expression(lhs);
+                let rhs_tokens = self.generate_expression(rhs);
+                let op = match op {
+                    ast::BinaryOp::Add => "+",
+                    ast::BinaryOp::Sub => "-",
+                    ast::BinaryOp::Mul => "*",
+                    ast::BinaryOp::Div => "/",
+                    ast::BinaryOp::Eq => "==",
+                    ast::BinaryOp::Ne => "!=",
+                    ast::BinaryOp::Lt => "<",
+                    ast::BinaryOp::Le => "<=",
+                    ast::BinaryOp::Gt => ">",
+                    ast::BinaryOp::Ge => ">=",
+                };
+                quote! {
+                    $lhs_tokens $op $rhs_tokens
+                }
+            }
+            ast::Expression::Call(ast::CallExpression { callee, args }) => {
+                let callee_tokens = self.generate_expression(callee);
+                let args_tokens = args
+                    .iter()
+                    .map(|arg| self.generate_expression(arg))
+                    .collect::<Vec<_>>();
+                quote! {
+                    $callee_tokens($(for arg in args_tokens join(, ) => $arg))
+                }
+            }
+            ast::Expression::Identifier(ast::Identifier { name }) => quote! { $name },
+            ast::Expression::Integer(ast::IntegerLiteral { value }) => quote! { $(*value) },
+            ast::Expression::Bool(ast::BoolLiteral { value }) => {
+                let value = if *value { 1 } else { 0 };
+                quote! { $value }
+            }
+            _ => quote! {},
+        }
     }
 
     fn generate_type(&self, ty: &types::Type) -> c::Tokens {
