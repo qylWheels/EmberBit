@@ -105,7 +105,8 @@ pub enum Expression {
     Bool(BoolLiteral),
     Identifier(Identifier),
     Struct(StructExpression),
-    AddressOf(Box<Expression>),
+    AddressOfImmutable(Box<Expression>),
+    AddressOfMutable(Box<Expression>),
     FieldAccess(FieldAccessExpression),
     PointerFieldAccess(PointerFieldAccessExpression),
 }
