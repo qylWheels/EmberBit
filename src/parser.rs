@@ -66,6 +66,23 @@ fn parse_struct_definition<'a>(input: &mut &'a str) -> Result<ast::StructDefinit
     alt((parse_struct_def,)).parse_next(input)
 }
 
+fn parse_interface_definition<'a>(input: &mut &'a str) -> Result<ast::InterfaceDefinition> {
+    let parse_field_def =
+        parse_id_and_func_type.map(|(id, func_type)| (id.clone(), func_type.clone()));
+
+    let parse_interface_def = (
+        "interface",
+        multispace1,
+        ws!(parse_available_name),
+        '{',
+        ws!(repeat(0.., ws!(terminated(ws!(parse_field_def), ';')))),
+        '}',
+    )
+        .map(|(_, _, id, _, fields, _)| ast::InterfaceDefinition { name: id, fields });
+
+    alt((parse_interface_def,)).parse_next(input)
+}
+
 fn parse_function<'a>(input: &mut &'a str) -> Result<ast::FunctionDefinition> {
     let parse_function_def = (
         ("func", space1),
