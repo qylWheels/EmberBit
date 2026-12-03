@@ -205,27 +205,14 @@ fn parse_type<'a>(input: &mut &'a str) -> Result<types::Type> {
         ("*var", ws!(parse_type)).map(|(_, ty)| types::Type::MutablePointer(Box::new(ty)));
     let parse_function_type = (
         '(',
-        ws!(separated(
-            0..,
-            (lws!(parse_mutability), multispace1, ws!(parse_type)),
-            ','
-        )),
+        ws!(separated(0.., ws!(parse_type), ',')),
         ')',
         ws!(parse_type),
     )
         .map(
-            |(_, params, _, return_type): (
-                _,
-                Vec<(types::Mutability, _, types::Type)>,
-                _,
-                types::Type,
-            )| {
-                let param_mutabilities_and_types = params
-                    .iter()
-                    .map(|(mutability, _, ty)| (mutability.clone(), ty.clone()))
-                    .collect::<Vec<_>>();
+            |(_, param_types, _, return_type): (_, Vec<types::Type>, _, types::Type)| {
                 types::Type::Function(types::FunctionType {
-                    params: param_mutabilities_and_types,
+                    params: param_types,
                     return_type: Box::new(return_type),
                 })
             },
