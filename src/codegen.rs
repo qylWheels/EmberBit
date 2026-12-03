@@ -251,6 +251,10 @@ impl<'a> CodeGenerator<'a> {
                     (struct $name){$(for field in fields_tokens join(, ) => $field)}
                 }
             }
+            ast::Expression::AddressOfMutable(expr) | ast::Expression::AddressOfImmutable(expr) => {
+                let expr_tokens = self.generate_expression(expr);
+                quote! { &$expr_tokens }
+            }
             ast::Expression::Identifier(ast::Identifier { name }) => quote! { $name },
             ast::Expression::Integer(ast::IntegerLiteral { value }) => quote! { $(*value) },
             ast::Expression::Bool(ast::BoolLiteral { value }) => {
