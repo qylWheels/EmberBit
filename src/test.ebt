@@ -19,8 +19,12 @@ func fibonacci(const n: i32) i32 {
     return -1;
 }
 
+func get_x(const point: *const Point) i32 {
+    return point->x;
+}
+
 func main() i32 {
     const p1 = Point { x: 1, y: 2, z: 3 };
 
-    return fibonacci(20);
+    return get_x(&p1);
 }
