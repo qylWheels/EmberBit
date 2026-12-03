@@ -11,6 +11,7 @@ pub struct Module {
 pub enum TopDefinition {
     Import(ImportDefinition),
     Struct(StructDefinition),
+    Interface(InterfaceDefinition),
     Function(FunctionDefinition),
 }
 
@@ -29,6 +30,12 @@ pub enum Visibility {
 pub struct StructDefinition {
     pub name: String,
     pub fields: Vec<(String, Type)>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct InterfaceDefinition {
+    pub name: String,
+    pub fields: Vec<(String, FunctionType)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
