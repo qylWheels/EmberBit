@@ -154,12 +154,11 @@ impl SemanticChecker {
         // Check struct fields.
         // It is not allowed to use duplicate field names.
         let mut names = HashSet::new();
-        for field in &struct_def.fields {
-            let field_name = field.1.clone();
-            if names.contains(&field_name) {
-                return Err(SemanticError::DuplicateField(field_name));
+        for (field_name, _) in &struct_def.fields {
+            if names.contains(field_name) {
+                return Err(SemanticError::DuplicateField(field_name.clone()));
             }
-            names.insert(field_name);
+            names.insert(field_name.clone());
         }
 
         Ok(())
