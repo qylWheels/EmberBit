@@ -849,7 +849,13 @@ impl SemanticChecker {
                 Ok(ty)
             }
             ast::Expression::AddressOfImmutable(expr) => {
-                self.check_expression_assignable(expr, ctx, curr_struct_scope)?;
+                let assignability =
+                    self.check_expression_assignable(expr, ctx, curr_struct_scope)?;
+                if !assignability {
+                    return Err(SemanticError::Assignable(format!(
+                        "Immutable pointer must be created from assignable expression",
+                    )));
+                }
                 let base_type = self.check_expression(expr, ctx, curr_struct_scope)?;
                 let ty = types::Type::ImmutablePointer(Box::new(base_type));
                 self.type_of_expr.insert(key, ty.clone());
