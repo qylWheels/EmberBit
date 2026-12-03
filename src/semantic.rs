@@ -536,7 +536,8 @@ impl SemanticChecker {
             | ast::Expression::Integer(_)
             | ast::Expression::Binary(_)
             | ast::Expression::Struct(_)
-            | ast::Expression::AddressOf(_)
+            | ast::Expression::AddressOfImmutable(_)
+            | ast::Expression::AddressOfMutable(_)
             | ast::Expression::Call(_) => Ok(true),
             other => {
                 unimplemented!("We won't implement {:?} now", other)
