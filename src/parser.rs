@@ -246,9 +246,14 @@ fn parse_type<'a>(input: &mut &'a str) -> Result<types::Type> {
 
 fn parse_expression<'a>(input: &mut &'a str) -> Result<ast::Expression> {
     let prefix_parser = alt((
-        "&".map(|_| {
+        "&const".map(|_| {
             Prefix(30, |_, expr: ast::Expression| {
-                Ok(ast::Expression::AddressOf(Box::new(expr)))
+                Ok(ast::Expression::AddressOfImmutable(Box::new(expr)))
+            })
+        }),
+        "&var".map(|_| {
+            Prefix(30, |_, expr: ast::Expression| {
+                Ok(ast::Expression::AddressOfMutable(Box::new(expr)))
             })
         }),
         fail,
