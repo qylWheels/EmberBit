@@ -499,6 +499,18 @@ fn parse_id_and_type<'a>(input: &mut &'a str) -> Result<(String, types::Type)> {
         .parse_next(input)
 }
 
+fn parse_id_and_func_type<'a>(input: &mut &'a str) -> Result<(String, types::FunctionType)> {
+    (ws!(parse_available_name), ':', ws!(parse_function_type))
+        .map(|(name, _, func_type)| {
+            let func_type = match func_type {
+                types::Type::Function(func_type) => func_type,
+                _ => unreachable!(),
+            };
+            (name, func_type)
+        })
+        .parse_next(input)
+}
+
 fn parse_id_and_expr<'a>(input: &mut &'a str) -> Result<(String, ast::Expression)> {
     (ws!(parse_available_name), ':', ws!(parse_expression))
         .map(|(name, _, expr)| (name, expr))
