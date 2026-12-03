@@ -807,7 +807,7 @@ impl SemanticChecker {
                 }
 
                 // Every field of the struct must be given.
-                for (_, field_name, _) in &struct_fields {
+                for (field_name, _) in &struct_fields {
                     if !provided_field_names.contains(field_name) {
                         return Err(SemanticError::MissingField(format!(
                             "Struct {} is missing field {}",
@@ -826,14 +826,14 @@ impl SemanticChecker {
                 for ((name, _), ty) in fields.iter().zip(field_types.iter()) {
                     let field_annotated_type = &struct_fields
                         .iter()
-                        .find(|(_, n, _)| n == name)
+                        .find(|(n, _)| n == name)
                         .ok_or_else(|| {
                             SemanticError::UnboundedIdentifier(format!(
                                 "Field {} is not defined",
                                 name
                             ))
                         })?
-                        .2;
+                        .1;
                     if *ty != *field_annotated_type {
                         return Err(SemanticError::IncompatibleType(format!(
                             "Field {} has incompatible type {:?} (annotated) vs {:?} (given)",
@@ -866,7 +866,7 @@ impl SemanticChecker {
                 let field_exists = struct_def
                     .fields
                     .iter()
-                    .any(|(_, name, _)| name == &field.name);
+                    .any(|(name, _)| name == &field.name);
                 if !field_exists {
                     return Err(SemanticError::UnboundedIdentifier(format!(
                         "Field {} is not defined",
@@ -875,22 +875,11 @@ impl SemanticChecker {
                 }
 
                 // Get field definition.
-                let (field_visibility, _field_name, field_type) = &struct_def
+                let (_field_name, field_type) = &struct_def
                     .fields
                     .iter()
-                    .find(|(_, name, _)| name == &field.name)
+                    .find(|(name, _)| name == &field.name)
                     .unwrap();
-
-                // Check visibility of field.
-                // Note: Private fields can be and can only be accessed within the struct.
-                if !curr_struct_scope.is_some_and(|s| s == struct_name) {
-                    if *field_visibility != Visibility::Public {
-                        return Err(SemanticError::Visibility(format!(
-                            "Field {} is private, for which accessing it by field access expression is not allowed",
-                            &field.name
-                        )));
-                    }
-                }
 
                 // Get field type.
                 let ty = field_type.clone();
@@ -933,10 +922,10 @@ impl SemanticChecker {
                         )))?;
 
                 // Get field type.
-                let (_, _, field_type) = struct_type_info
+                let (_, field_type) = struct_type_info
                     .fields
                     .iter()
-                    .find(|(_, name, _)| name == &field.name)
+                    .find(|(name, _)| name == &field.name)
                     .unwrap();
 
                 self.type_of_expr.insert(key, field_type.clone());
