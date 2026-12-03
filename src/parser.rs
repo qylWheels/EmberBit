@@ -48,8 +48,7 @@ pub fn parse_module<'a>(input: &mut &'a str) -> Result<ast::Module> {
 }
 
 fn parse_struct_definition<'a>(input: &mut &'a str) -> Result<ast::StructDefinition> {
-    let parse_field_def = (parse_visibility, multispace1, parse_id_and_type)
-        .map(|(visibility, _, (id, ty))| (visibility.clone(), id.clone(), ty.clone()));
+    let parse_field_def = parse_id_and_type.map(|(id, ty)| (id.clone(), ty.clone()));
 
     let parse_struct_def = (
         "struct",
