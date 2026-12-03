@@ -20,11 +20,5 @@ func fibonacci(const n: i32) i32 {
 }
 
 func main() i32 {
-    var p1 = Point::new(1, 2, 3);
-    var p2 = Point::new(2, 3, 5);
-
-    var line = Line::new(p1, p2);
-    line->set_start(Point::new(6, 6, 6));
-
     return fibonacci(20);
 }
