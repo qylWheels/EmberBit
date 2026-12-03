@@ -56,7 +56,7 @@ impl<'a> CodeGenerator<'a> {
                     let params_tokens = f
                         .params
                         .iter()
-                        .map(|(_, id, ty)| {
+                        .map(|(id, ty)| {
                             let ty_tokens = self.generate_type(ty);
                             quote! {
                                 $ty_tokens $id
@@ -111,7 +111,7 @@ impl<'a> CodeGenerator<'a> {
         let params_tokens = func
             .params
             .iter()
-            .map(|(_, id, ty)| {
+            .map(|(id, ty)| {
                 let ty_tokens = self.generate_type(ty);
                 quote! {
                     $ty_tokens $id
