@@ -26,5 +26,5 @@ func get_x(const point: *const Point) i32 {
 func main() i32 {
     const p1 = Point { x: 1, y: 2, z: 3 };
 
-    return get_x(&p1);
+    return get_x(&const p1);
 }
