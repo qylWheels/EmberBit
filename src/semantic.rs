@@ -510,6 +510,17 @@ impl SemanticChecker {
         }
     }
 
+    fn check_expression_addressable(
+        &mut self,
+        expr: &ast::Expression,
+        ctx: NodeRef<HashMap<String, IdentifierProperties>>,
+    ) -> Result<bool> {
+        match expr {
+            ast::Expression::Identifier(_) => Ok(true),
+            _ => Ok(false),
+        }
+    }
+
     pub fn check_expression_mutable(
         &mut self,
         expr: &ast::Expression,
