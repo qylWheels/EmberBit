@@ -16,7 +16,6 @@ pub enum SemanticError {
     IndexType(String),
     SliceType(String),
     ArgumentType(Vec<SemanticError>),
-    Visibility(String),
     DuplicateField(String),
     MissingField(String),
 }
