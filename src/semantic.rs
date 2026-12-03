@@ -847,6 +847,13 @@ impl SemanticChecker {
                 self.type_of_expr.insert(key, ty.clone());
                 Ok(ty)
             }
+            ast::Expression::AddressOfImmutable(expr) => {
+                self.check_expression_assignable(expr, ctx, curr_struct_scope)?;
+                let base_type = self.check_expression(expr, ctx, curr_struct_scope)?;
+                let ty = types::Type::ImmutablePointer(Box::new(base_type));
+                self.type_of_expr.insert(key, ty.clone());
+                Ok(ty)
+            }
             ast::Expression::FieldAccess(ast::FieldAccessExpression { base, field }) => {
                 // Check type of base expression.
                 let base_type = self.check_expression(base, ctx, curr_struct_scope)?;
