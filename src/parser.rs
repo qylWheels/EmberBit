@@ -23,13 +23,15 @@ pub fn parse_module<'a>(input: &mut &'a str) -> Result<ast::Module> {
     enum TopDefinition {
         Struct(ast::StructDefinition),
         Function(ast::FunctionDefinition),
+        Interface(ast::InterfaceDefinition),
     }
 
     repeat(
         0..,
         ws!(alt((
             parse_function.map(TopDefinition::Function),
-            parse_struct_definition.map(TopDefinition::Struct)
+            parse_struct_definition.map(TopDefinition::Struct),
+            parse_interface_definition.map(TopDefinition::Interface),
         ))),
     )
     .map(|topdefs: Vec<TopDefinition>| {
@@ -38,6 +40,7 @@ pub fn parse_module<'a>(input: &mut &'a str) -> Result<ast::Module> {
             .map(|topdef| match topdef {
                 TopDefinition::Function(f) => ast::TopDefinition::Function(f.clone()),
                 TopDefinition::Struct(s) => ast::TopDefinition::Struct(s.clone()),
+                TopDefinition::Interface(i) => ast::TopDefinition::Interface(i.clone()),
             })
             .collect::<Vec<_>>();
         ast::Module {
