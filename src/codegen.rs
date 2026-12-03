@@ -91,7 +91,7 @@ impl<'a> CodeGenerator<'a> {
         let fields_tokens = struct_def
             .fields
             .iter()
-            .map(|(_, id, ty)| {
+            .map(|(id, ty)| {
                 let ty_tokens = self.generate_type(ty);
                 quote! {
                     $ty_tokens $id;
