@@ -257,6 +257,15 @@ impl<'a> CodeGenerator<'a> {
                     $base_tokens.$(&field.name)
                 }
             }
+            ast::Expression::PointerFieldAccess(ast::PointerFieldAccessExpression {
+                base,
+                field,
+            }) => {
+                let base_tokens = self.generate_expression(base);
+                quote! {
+                    $base_tokens->$(&field.name)
+                }
+            }
             ast::Expression::AddressOfMutable(expr) | ast::Expression::AddressOfImmutable(expr) => {
                 let expr_tokens = self.generate_expression(expr);
                 quote! { &$expr_tokens }
