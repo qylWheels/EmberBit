@@ -257,7 +257,7 @@ impl<'a> CodeGenerator<'a> {
                 let value = if *value { 1 } else { 0 };
                 quote! { $value }
             }
-            _ => quote! {},
+            _ => unimplemented!("Expression type not implemented"),
         }
     }
 
