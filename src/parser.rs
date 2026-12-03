@@ -196,14 +196,26 @@ fn parse_statement<'a>(input: &mut &'a str) -> Result<ast::Statement> {
     .parse_next(input)
 }
 
-fn parse_type<'a>(input: &mut &'a str) -> Result<types::Type> {
-    let parse_trivial_type =
-        parse_available_name.map(|s: String| types::Type::Trivial(types::TrivialType { name: s }));
-    let parse_immutable_pointer_type =
-        ("*const", ws!(parse_type)).map(|(_, ty)| types::Type::ImmutablePointer(Box::new(ty)));
-    let parse_mutable_pointer_type =
-        ("*var", ws!(parse_type)).map(|(_, ty)| types::Type::MutablePointer(Box::new(ty)));
-    let parse_function_type = (
+fn parse_trivial_type<'a>(input: &mut &'a str) -> Result<types::Type> {
+    parse_available_name
+        .map(|s: String| types::Type::Trivial(types::TrivialType { name: s }))
+        .parse_next(input)
+}
+
+fn parse_immutable_pointer_type<'a>(input: &mut &'a str) -> Result<types::Type> {
+    ("*const", ws!(parse_type))
+        .map(|(_, ty)| types::Type::ImmutablePointer(Box::new(ty)))
+        .parse_next(input)
+}
+
+fn parse_mutable_pointer_type<'a>(input: &mut &'a str) -> Result<types::Type> {
+    ("*var", ws!(parse_type))
+        .map(|(_, ty)| types::Type::MutablePointer(Box::new(ty)))
+        .parse_next(input)
+}
+
+fn parse_function_type<'a>(input: &mut &'a str) -> Result<types::Type> {
+    (
         '(',
         ws!(separated(0.., ws!(parse_type), ',')),
         ')',
@@ -216,7 +228,11 @@ fn parse_type<'a>(input: &mut &'a str) -> Result<types::Type> {
                     return_type: Box::new(return_type),
                 })
             },
-        );
+        )
+        .parse_next(input)
+}
+
+fn parse_type<'a>(input: &mut &'a str) -> Result<types::Type> {
     alt((
         parse_function_type,
         parse_immutable_pointer_type,
