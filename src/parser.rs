@@ -245,9 +245,14 @@ fn parse_type<'a>(input: &mut &'a str) -> Result<types::Type> {
 }
 
 fn parse_expression<'a>(input: &mut &'a str) -> Result<ast::Expression> {
-    let prefix_parser = dispatch! {any;
-        _ => fail
-    };
+    let prefix_parser = alt((
+        "&".map(|_| {
+            Prefix(30, |_, expr: ast::Expression| {
+                Ok(ast::Expression::AddressOf(Box::new(expr)))
+            })
+        }),
+        fail,
+    ));
     let infix_parser = alt((
         alt((
             "<=".map(|_: &str| {
