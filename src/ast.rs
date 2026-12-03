@@ -34,7 +34,7 @@ pub struct StructDefinition {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct FunctionDefinition {
     pub name: String,
-    pub params: Vec<(Mutability, String, Type)>,
+    pub params: Vec<(String, Type)>,
     pub return_type: Type,
     pub body: Vec<Statement>,
 }
