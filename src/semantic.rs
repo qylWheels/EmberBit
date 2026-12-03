@@ -18,6 +18,7 @@ pub enum SemanticError {
     ArgumentType(Vec<SemanticError>),
     DuplicateField(String),
     MissingField(String),
+    Assignable(String),
 }
 
 pub type Result<T> = std::result::Result<T, SemanticError>;
@@ -851,6 +852,25 @@ impl SemanticChecker {
                 self.check_expression_assignable(expr, ctx, curr_struct_scope)?;
                 let base_type = self.check_expression(expr, ctx, curr_struct_scope)?;
                 let ty = types::Type::ImmutablePointer(Box::new(base_type));
+                self.type_of_expr.insert(key, ty.clone());
+                Ok(ty)
+            }
+            ast::Expression::AddressOfMutable(expr) => {
+                let mutability = self.check_expression_mutable(expr, ctx, curr_struct_scope)?;
+                if !mutability {
+                    return Err(SemanticError::Variable(format!(
+                        "Mutable pointer must be created from mutable variable",
+                    )));
+                }
+                let assignability =
+                    self.check_expression_assignable(expr, ctx, curr_struct_scope)?;
+                if !assignability {
+                    return Err(SemanticError::Assignable(format!(
+                        "Mutable pointer must be created from assignable expression",
+                    )));
+                }
+                let base_type = self.check_expression(expr, ctx, curr_struct_scope)?;
+                let ty = types::Type::MutablePointer(Box::new(base_type));
                 self.type_of_expr.insert(key, ty.clone());
                 Ok(ty)
             }
