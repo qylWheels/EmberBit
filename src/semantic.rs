@@ -494,25 +494,15 @@ impl SemanticChecker {
                 };
 
                 // Check if field is in struct.
-                let field_visibility_and_type = struct_type
+                struct_type
                     .fields
                     .iter()
-                    .find(|(_, name, _)| name == &field.name)
-                    .map(|(visibility, _, ty)| (visibility.clone(), ty.clone()))
+                    .find(|(name, _)| name == &field.name)
+                    .map(|(name, _)| name.clone())
                     .ok_or(SemanticError::UnboundedIdentifier(format!(
                         "Field {} is not defined",
                         field.name
                     )))?;
-
-                // Check if field is visible.
-                if !curr_struct_scope.is_some_and(|s| s == struct_type.name) {
-                    if field_visibility_and_type.0 != Visibility::Public {
-                        return Err(SemanticError::Visibility(format!(
-                            "Field {} is not visible outside struct definition",
-                            field.name
-                        )));
-                    }
-                }
 
                 return Ok(true);
             }
