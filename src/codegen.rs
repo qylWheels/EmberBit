@@ -263,6 +263,14 @@ impl<'a> CodeGenerator<'a> {
                 // Other types.
                 _ => quote! { $name },
             },
+            types::Type::ImmutablePointer(ty) => {
+                let ty_tokens = self.generate_type(ty);
+                quote! { const $ty_tokens * }
+            }
+            types::Type::MutablePointer(ty) => {
+                let ty_tokens = self.generate_type(ty);
+                quote! { $ty_tokens * }
+            }
             _ => quote! {},
         }
     }
