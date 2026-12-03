@@ -293,8 +293,8 @@ impl<'a> CodeGenerator<'a> {
                 "i16" => quote! { $(self.sint_map.get(&2).unwrap()) },
                 "i32" => quote! { $(self.sint_map.get(&4).unwrap()) },
                 "i64" => quote! { $(self.sint_map.get(&8).unwrap()) },
-                // Other types.
-                _ => quote! { $name },
+                // Other types (We only support new type name for structs).
+                _ => quote! { struct $name },
             },
             types::Type::ImmutablePointer(ty) => {
                 let ty_tokens = self.generate_type(ty);
