@@ -9,7 +9,12 @@ struct Line {
     end: *const Point;
 }
 
-func fibonacci(const n: i32) i32 {
+interface Drawable {
+    draw: (*var Self) void;
+    draw_at: (*var Self, i32, i32) void;
+}
+
+func fibonacci(n: i32) i32 {
     var result = 0;
     if n <= 2 {
         return 1;
@@ -19,7 +24,7 @@ func fibonacci(const n: i32) i32 {
     return -1;
 }
 
-func get_x(const point: *const Point) i32 {
+func get_x(point: *const Point) i32 {
     return point->x;
 }
 
