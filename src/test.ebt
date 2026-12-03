@@ -5,8 +5,8 @@ struct Point {
 }
 
 struct Line {
-    start: Point;
-    end: Point;
+    start: *const Point;
+    end: *const Point;
 }
 
 func fibonacci(const n: i32) i32 {
