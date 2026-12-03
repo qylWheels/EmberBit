@@ -1,12 +1,12 @@
 struct Point {
-    private x: i32;
-    private y: i32;
-    private z: i32;
+    x: i32;
+    y: i32;
+    z: i32;
 }
 
 struct Line {
-    private start: Point;
-    private end: Point;
+    start: Point;
+    end: Point;
 }
 
 func fibonacci(const n: i32) i32 {
