@@ -94,23 +94,14 @@ impl SemanticChecker {
                     self.struct_type_info.insert(s.name.clone(), s.clone());
                 }
                 ast::TopDefinition::Function(f) => {
-                    let param_mutabilities = f
-                        .params
-                        .iter()
-                        .map(|(mutability, _, _)| mutability.clone())
-                        .collect::<Vec<_>>();
                     let annotated_param_types: Vec<types::Type> = f
                         .params
                         .iter()
-                        .map(|(_, _, ty)| self.type_annotation_to_type(ty))
+                        .map(|(_, ty)| self.type_annotation_to_type(ty))
                         .collect::<Result<Vec<_>>>()?;
                     let annotated_return_type = self.type_annotation_to_type(&f.return_type)?;
                     let func_type = types::Type::Function(types::FunctionType {
-                        params: param_mutabilities
-                            .iter()
-                            .zip(annotated_param_types.iter())
-                            .map(|(mutability, ty)| (mutability.clone(), ty.clone()))
-                            .collect(),
+                        params: annotated_param_types,
                         return_type: Box::new(annotated_return_type.clone()),
                     });
                     ctx_tree.root_mut().value().insert(
@@ -173,25 +164,18 @@ impl SemanticChecker {
         let mut curr_ctx_tree = ctx.tree().clone();
         let mut ctx_id = ctx.id();
 
-        // Get parameter mutabilities.
-        let param_mutabilities = ast
-            .params
-            .iter()
-            .map(|(mutability, _, _)| mutability.clone())
-            .collect::<Vec<_>>();
-
         // Get parameter names.
         let param_names = ast
             .params
             .iter()
-            .map(|(_, name, _)| name.clone())
+            .map(|(name, _)| name.clone())
             .collect::<Vec<_>>();
 
         // Get annotated parameter types.
         let annotated_param_types: Vec<types::Type> = ast
             .params
             .iter()
-            .map(|(_, _, ty)| {
+            .map(|(_, ty)| {
                 if curr_struct_scope.is_some() {
                     match ty {
                         types::Type::Trivial(types::TrivialType { name }) if name == "Self" => {
@@ -220,20 +204,19 @@ impl SemanticChecker {
             None => self.type_annotation_to_type(&ast.return_type),
         }?;
 
-        let params = param_mutabilities
+        let params = param_names
             .iter()
-            .zip(&param_names)
             .zip(&annotated_param_types)
-            .map(|((mutability, name), ty)| (mutability.clone(), name.clone(), ty.clone()))
+            .map(|(name, ty)| (name.clone(), ty.clone()))
             .collect::<Vec<_>>();
 
         // Add parameters to context.
-        for (mutability, name, ty) in params.iter() {
+        for (name, ty) in params.iter() {
             curr_ctx_tree.get_mut(ctx_id).unwrap().value().insert(
                 name.clone(),
                 IdentifierProperties {
                     ty: ty.clone(),
-                    variable: *mutability == types::Mutability::Var,
+                    variable: true,
                 },
             );
         }
@@ -261,10 +244,7 @@ impl SemanticChecker {
         }
 
         let ty = types::FunctionType {
-            params: params
-                .iter()
-                .map(|(mutability, _, ty)| (mutability.clone(), ty.clone()))
-                .collect(),
+            params: params.iter().map(|(_, ty)| ty.clone()).collect(),
             return_type: Box::new(annotated_return_type),
         };
 
@@ -762,33 +742,8 @@ impl SemanticChecker {
                             )));
                         }
 
-                        // Check mutability of parameters.
-                        let annotated_mutabilities = callee_type
-                            .params
-                            .iter()
-                            .map(|(mutability, _)| *mutability == types::Mutability::Var)
-                            .collect::<Vec<_>>();
-                        let arg_mutabilities = args
-                            .iter()
-                            .map(|arg| self.check_expression_mutable(arg, ctx, curr_struct_scope))
-                            .collect::<Result<Vec<_>>>()?;
-                        for i in 0..annotated_mutabilities.len() {
-                            if annotated_mutabilities[i] && !arg_mutabilities[i] {
-                                return Err(SemanticError::Variable(format!(
-                                    "Parameter {} requires mutable, but a constant is given",
-                                    i
-                                )));
-                            }
-                        }
-
                         // Check if the args types match.
-                        if arg_types
-                            != callee_type
-                                .params
-                                .iter()
-                                .map(|(_, ty)| ty.clone())
-                                .collect::<Vec<_>>()
-                        {
+                        if arg_types != callee_type.params {
                             return Err(SemanticError::IncompatibleType(format!(
                                 "Function has incompatible parameter types: {:?}(declared) vs {:?}(given)",
                                 &arg_types, &callee_type.params
