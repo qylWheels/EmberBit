@@ -38,6 +38,6 @@ pub struct TupleType {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct FunctionType {
-    pub params: Vec<(Mutability, Type)>,
+    pub params: Vec<Type>,
     pub return_type: Box<Type>,
 }
