@@ -528,14 +528,15 @@ impl SemanticChecker {
                     ))),
                 }
             }
-            // Bool literal, Integer literal and struct expression must be mutable,
-            // or we can't assign it to var.
+            // Bool literal, Integer literal, address of expression and struct expression
+            // must be mutable, or we can't assign it to var.
             // Binary expression and call expression always constructs a new value,
             // so they must be mutable.
             ast::Expression::Bool(_)
             | ast::Expression::Integer(_)
             | ast::Expression::Binary(_)
             | ast::Expression::Struct(_)
+            | ast::Expression::AddressOf(_)
             | ast::Expression::Call(_) => Ok(true),
             other => {
                 unimplemented!("We won't implement {:?} now", other)
