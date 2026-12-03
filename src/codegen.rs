@@ -237,6 +237,20 @@ impl<'a> CodeGenerator<'a> {
                     $callee_tokens($(for arg in args_tokens join(, ) => $arg))
                 }
             }
+            ast::Expression::Struct(ast::StructExpression { name, fields }) => {
+                let fields_tokens = fields
+                    .iter()
+                    .map(|(_, expr)| {
+                        let expr_tokens = self.generate_expression(expr);
+                        quote! {
+                            $expr_tokens
+                        }
+                    })
+                    .collect::<Vec<_>>();
+                quote! {
+                    (struct $name){$(for field in fields_tokens join(, ) => $field)}
+                }
+            }
             ast::Expression::Identifier(ast::Identifier { name }) => quote! { $name },
             ast::Expression::Integer(ast::IntegerLiteral { value }) => quote! { $(*value) },
             ast::Expression::Bool(ast::BoolLiteral { value }) => {
