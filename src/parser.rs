@@ -71,14 +71,9 @@ fn parse_function<'a>(input: &mut &'a str) -> Result<ast::FunctionDefinition> {
         ("func", space1),
         ws!(parse_available_name),
         '(',
-        ws!(separated(
-            0..,
-            (ws!(parse_mutability), ws!(parse_id_and_type)),
-            ','
-        ))
-        .map(|args: Vec<(types::Mutability, (String, types::Type))>| {
+        ws!(separated(0.., ws!(parse_id_and_type), ',')).map(|args: Vec<(String, types::Type)>| {
             args.iter()
-                .map(|(mutability, (id, ty))| (mutability.clone(), id.clone(), ty.clone()))
+                .map(|(id, ty)| (id.clone(), ty.clone()))
                 .collect::<Vec<_>>()
         }),
         ')',
