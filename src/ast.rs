@@ -28,7 +28,7 @@ pub enum Visibility {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct StructDefinition {
     pub name: String,
-    pub fields: Vec<(Visibility, String, Type)>,
+    pub fields: Vec<(String, Type)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
