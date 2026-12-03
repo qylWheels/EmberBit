@@ -860,11 +860,10 @@ impl SemanticChecker {
                 Ok(ty)
             }
             ast::Expression::AddressOfImmutable(expr) => {
-                let assignability =
-                    self.check_expression_assignable(expr, ctx, curr_struct_scope)?;
-                if !assignability {
+                let addressability = self.check_expression_addressable(expr, ctx)?;
+                if !addressability {
                     return Err(SemanticError::Assignable(format!(
-                        "Immutable pointer must be created from assignable expression",
+                        "Immutable pointer must be created from addressable expression",
                     )));
                 }
                 let base_type = self.check_expression(expr, ctx, curr_struct_scope)?;
@@ -879,11 +878,10 @@ impl SemanticChecker {
                         "Mutable pointer must be created from mutable variable",
                     )));
                 }
-                let assignability =
-                    self.check_expression_assignable(expr, ctx, curr_struct_scope)?;
-                if !assignability {
+                let addressability = self.check_expression_addressable(expr, ctx)?;
+                if !addressability {
                     return Err(SemanticError::Assignable(format!(
-                        "Mutable pointer must be created from assignable expression",
+                        "Mutable pointer must be created from addressable expression",
                     )));
                 }
                 let base_type = self.check_expression(expr, ctx, curr_struct_scope)?;
