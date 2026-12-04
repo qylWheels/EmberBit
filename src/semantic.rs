@@ -198,15 +198,19 @@ impl SemanticChecker {
             )));
         }
 
-        // Check if type of first parameter is same as struct name.
+        // Check if type of first parameter is pointer to struct name.
         let (_, first_param_type) = ast.params[0].clone();
         if first_param_type
-            != types::Type::Trivial(types::TrivialType {
+            != types::Type::ImmutablePointer(Box::new(types::Type::Trivial(types::TrivialType {
                 name: curr_struct_scope.to_string(),
-            })
+            })))
+            && first_param_type
+                != types::Type::MutablePointer(Box::new(types::Type::Trivial(types::TrivialType {
+                    name: curr_struct_scope.to_string(),
+                })))
         {
             return Err(SemanticError::InvalidMethodSignature(format!(
-                "First parameter of method {} must have type same as struct name.",
+                "First parameter of method {} must be pointer to struct name.",
                 ast.name.clone()
             )));
         }
