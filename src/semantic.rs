@@ -149,14 +149,26 @@ impl SemanticChecker {
         struct_def: &ast::StructDefinition,
         ctx: NodeRef<HashMap<String, IdentifierProperties>>,
     ) -> Result<()> {
-        // Check struct fields.
-        // It is not allowed to use duplicate field names.
+        // Check struct fields, static methods, methods.
+        // It is not allowed to use duplicate names.
         let mut names = HashSet::new();
         for (field_name, _) in &struct_def.fields {
             if names.contains(field_name) {
                 return Err(SemanticError::DuplicateField(field_name.clone()));
             }
             names.insert(field_name.clone());
+        }
+        for static_method in &struct_def.static_methods {
+            if names.contains(&static_method.name) {
+                return Err(SemanticError::DuplicateField(static_method.name.clone()));
+            }
+            names.insert(static_method.name.clone());
+        }
+        for method in &struct_def.methods {
+            if names.contains(&method.name) {
+                return Err(SemanticError::DuplicateField(method.name.clone()));
+            }
+            names.insert(method.name.clone());
         }
 
         // Check static methods.
