@@ -14,6 +14,7 @@ pub enum Type {
     Tuple(TupleType),
     Function(FunctionType),
     Method(FunctionType),
+    StaticMethod(FunctionType),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
