@@ -86,6 +86,12 @@ fn parse_interface_definition<'a>(input: &mut &'a str) -> Result<ast::InterfaceD
     alt((parse_interface_def,)).parse_next(input)
 }
 
+fn parse_function_block<'a>(input: &mut &'a str) -> Result<Vec<ast::FunctionDefinition>>{
+    ("{", ws!(repeat(0.., ws!(parse_function))), '}')
+        .map(|(_, funcs, _)| funcs)
+        .parse_next(input)
+}
+
 fn parse_function<'a>(input: &mut &'a str) -> Result<ast::FunctionDefinition> {
     let parse_function_def = (
         ("func", space1),
