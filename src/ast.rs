@@ -30,6 +30,7 @@ pub enum Visibility {
 pub struct StructDefinition {
     pub name: String,
     pub fields: Vec<(String, Type)>,
+    pub static_methods: Vec<FunctionDefinition>,
     pub methods: Vec<FunctionDefinition>,
 }
 
