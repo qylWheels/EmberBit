@@ -403,6 +403,29 @@ fn parse_expression<'a>(input: &mut &'a str) -> Result<ast::Expression> {
         fail,
     ));
     let postfix_parser = alt((
+        "::".map(|_| {
+            Postfix(30, |input: &mut &str, base: ast::Expression| {
+                let struct_name = match base {
+                    ast::Expression::Identifier(id) => id.clone(),
+                    _ => panic!("Base in static method access expression must be identifier"),
+                };
+
+                parse_identifier
+                    .map(|expr| {
+                        let id = match expr {
+                            ast::Expression::Identifier(id) => id.clone(),
+                            _ => panic!(
+                                "Method name in static method access expression must be identifier",
+                            ),
+                        };
+                        ast::Expression::StaticMethodAccess(ast::StaticMethodAccessExpression {
+                            struct_name: struct_name.clone(),
+                            method_name: id.clone(),
+                        })
+                    })
+                    .parse_next(input)
+            })
+        }),
         "->".map(|_| {
             Postfix(30, |input: &mut &str, base: ast::Expression| {
                 parse_identifier
