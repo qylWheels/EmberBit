@@ -1008,7 +1008,32 @@ impl SemanticChecker {
                 self.type_of_expr.insert(key, field_type.clone());
                 Ok(field_type.clone())
             }
-            ast::Expression::StaticMethodAccess(_) => unimplemented!(),
+            ast::Expression::StaticMethodAccess(ast::StaticMethodAccessExpression {
+                struct_name,
+                method_name,
+            }) => {
+                // Check if struct exists.
+                let struct_def = self
+                    .struct_type_info
+                    .get(&struct_name.name)
+                    .ok_or_else(|| {
+                        SemanticError::NoType(format!("Type {} is not defined", struct_name.name))
+                    })?;
+
+                // Check if static method exists.
+                let method = struct_def
+                    .static_methods
+                    .iter()
+                    .find(|f| f.name == method_name.name)
+                    .ok_or(SemanticError::UnboundedIdentifier(format!(
+                        "Method {} is not defined",
+                        method_name.name.clone()
+                    )))?;
+
+                let method_type = self.get_type_of_function(method)?;
+
+                Ok(types::Type::StaticMethod(method_type))
+            }
         }
     }
 }
