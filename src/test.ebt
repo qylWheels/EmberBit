@@ -21,11 +21,6 @@ struct Line {
     }
 }
 
-interface Drawable {
-    draw: (*var Self) void;
-    draw_at: (*var Self, i32, i32) void;
-}
-
 func fibonacci(n: i32) i32 {
     var result = 0;
     if n <= 2 {
