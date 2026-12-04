@@ -19,6 +19,7 @@ pub enum SemanticError {
     DuplicateField(String),
     MissingField(String),
     Assignable(String),
+    InvalidMethodSignature(String),
 }
 
 pub type Result<T> = std::result::Result<T, SemanticError>;
@@ -158,7 +159,50 @@ impl SemanticChecker {
             names.insert(field_name.clone());
         }
 
+        // Check static methods.
+        for static_method in &struct_def.static_methods {
+            self.check_function(static_method, ctx, Some(&struct_def.name))?;
+        }
+
+        // Check methods.
+        for method in &struct_def.methods {
+            self.check_method(method, ctx, &struct_def.name)?;
+        }
+
         Ok(())
+    }
+
+    fn check_method(
+        &mut self,
+        ast: &ast::FunctionDefinition,
+        ctx: NodeRef<HashMap<String, IdentifierProperties>>,
+        curr_struct_scope: &str,
+    ) -> Result<types::FunctionType> {
+        // Method must have at least one parameter.
+        if ast.params.is_empty() {
+            return Err(SemanticError::InvalidMethodSignature(format!(
+                "Method {} must have at least one parameter.",
+                ast.name.clone()
+            )));
+        }
+
+        // Check if type of first parameter is same as struct name.
+        let (_, first_param_type) = ast.params[0].clone();
+        if first_param_type
+            != types::Type::Trivial(types::TrivialType {
+                name: curr_struct_scope.to_string(),
+            })
+        {
+            return Err(SemanticError::InvalidMethodSignature(format!(
+                "First parameter of method {} must have type same as struct name.",
+                ast.name.clone()
+            )));
+        }
+
+        // Check function.
+        let func_type = self.check_function(ast, ctx, Some(curr_struct_scope))?;
+
+        Ok(func_type)
     }
 
     pub fn check_function(
