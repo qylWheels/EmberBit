@@ -118,6 +118,7 @@ pub enum Expression {
     AddressOfMutable(Box<Expression>),
     FieldAccess(FieldAccessExpression),
     PointerFieldAccess(PointerFieldAccessExpression),
+    StaticMethodAccess(StaticMethodAccessExpression),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
