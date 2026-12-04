@@ -53,17 +53,21 @@ pub fn parse_module<'a>(input: &mut &'a str) -> Result<ast::Module> {
 fn parse_struct_definition<'a>(input: &mut &'a str) -> Result<ast::StructDefinition> {
     let parse_field_def = parse_id_and_type.map(|(id, ty)| (id.clone(), ty.clone()));
 
+    let parse_method_def_block = ("methods", ws!(parse_function_block)).map(|(_, methods)| methods);
+
     let parse_struct_def = (
         "struct",
         multispace1,
         ws!(parse_available_name),
         '{',
         ws!(repeat(0.., ws!(terminated(ws!(parse_field_def), ';')))),
+        ws!(parse_method_def_block),
         '}',
     )
-        .map(|(_, _, id, _, fields, _)| ast::StructDefinition {
+        .map(|(_, _, id, _, fields, methods, _)| ast::StructDefinition {
             name: id.clone(),
             fields,
+            methods,
         });
 
     alt((parse_struct_def,)).parse_next(input)
@@ -86,7 +90,7 @@ fn parse_interface_definition<'a>(input: &mut &'a str) -> Result<ast::InterfaceD
     alt((parse_interface_def,)).parse_next(input)
 }
 
-fn parse_function_block<'a>(input: &mut &'a str) -> Result<Vec<ast::FunctionDefinition>>{
+fn parse_function_block<'a>(input: &mut &'a str) -> Result<Vec<ast::FunctionDefinition>> {
     ("{", ws!(repeat(0.., ws!(parse_function))), '}')
         .map(|(_, funcs, _)| funcs)
         .parse_next(input)
