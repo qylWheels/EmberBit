@@ -61,14 +61,20 @@ fn parse_struct_definition<'a>(input: &mut &'a str) -> Result<ast::StructDefinit
         ws!(parse_available_name),
         '{',
         ws!(repeat(0.., ws!(terminated(ws!(parse_field_def), ';')))),
-        ws!(parse_method_def_block),
+        ws!(opt(parse_method_def_block)),
         '}',
     )
-        .map(|(_, _, id, _, fields, methods, _)| ast::StructDefinition {
-            name: id.clone(),
-            fields,
-            methods,
-        });
+        .map(
+            |(_, _, id, _, fields, methods_opt, _)| ast::StructDefinition {
+                name: id.clone(),
+                fields,
+                methods: if let Some(methods) = methods_opt {
+                    methods
+                } else {
+                    vec![]
+                },
+            },
+        );
 
     alt((parse_struct_def,)).parse_next(input)
 }
