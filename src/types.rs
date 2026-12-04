@@ -13,6 +13,7 @@ pub enum Type {
     Slice(SliceType),
     Tuple(TupleType),
     Function(FunctionType),
+    Method(FunctionType),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
