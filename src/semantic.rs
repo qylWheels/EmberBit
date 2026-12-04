@@ -985,8 +985,16 @@ impl SemanticChecker {
                 let base_type = self.check_expression(base, ctx, curr_struct_scope)?;
                 let struct_name = match base_type {
                     types::Type::Trivial(types::TrivialType { name }) => name,
+                    types::Type::ImmutablePointer(base_type)
+                    | types::Type::MutablePointer(base_type) => match &*base_type {
+                        types::Type::Trivial(types::TrivialType { name }) => name.clone(),
+                        _ => Err(SemanticError::IncompatibleType(format!(
+                            "Base pointer expression must point to TrivialType, but {:?} is given",
+                            base_type
+                        )))?,
+                    },
                     _ => Err(SemanticError::IncompatibleType(format!(
-                        "Base expression must be of type struct, but {:?} is given",
+                        "Base expression must be of type struct or pointer to struct, but {:?} is given",
                         base_type
                     )))?,
                 };
