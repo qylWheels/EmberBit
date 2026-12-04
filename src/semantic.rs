@@ -20,6 +20,7 @@ pub enum SemanticError {
     MissingField(String),
     Assignable(String),
     InvalidMethodSignature(String),
+    MethodCallWithoutDotOrArrow(String),
 }
 
 pub type Result<T> = std::result::Result<T, SemanticError>;
@@ -791,17 +792,15 @@ impl SemanticChecker {
             }
             ast::Expression::Call(ast::CallExpression { callee, args }) => {
                 let callee_type = self.check_expression(callee, ctx, curr_struct_scope)?;
-                if !matches!(&callee_type, types::Type::Function(_)) {
+                if !matches!(&callee_type, types::Type::Function(_))
+                    && !matches!(&callee_type, types::Type::Method(_))
+                    && !matches!(&callee_type, types::Type::StaticMethod(_))
+                {
                     return Err(SemanticError::IncompatibleType(format!(
-                        "Callee expression must be of type Function, but {:?} is given",
+                        "Callee expression must be of type Function, Method, or StaticMethod, but {:?} is given",
                         callee_type
                     )));
                 }
-
-                let callee_type = match callee_type {
-                    types::Type::Function(func_type) => func_type,
-                    _ => unreachable!(),
-                };
 
                 // Infer parameter types of the explicit arguments.
                 let arg_types = args
@@ -809,10 +808,10 @@ impl SemanticChecker {
                     .map(|arg| self.check_expression(arg, ctx, curr_struct_scope))
                     .collect::<Result<Vec<_>>>()?;
 
-                let ty = match &**callee {
-                    _ => {
+                let ty = match callee_type {
+                    types::Type::Function(func_type) => {
                         // Check if the number of arguments matches the number of parameters.
-                        let expected_arg_count = callee_type.params.len();
+                        let expected_arg_count = func_type.params.len();
                         let given_arg_count = arg_types.len();
                         if given_arg_count != expected_arg_count {
                             return Err(SemanticError::IncompatibleType(format!(
@@ -822,16 +821,70 @@ impl SemanticChecker {
                         }
 
                         // Check if the args types match.
-                        if arg_types != callee_type.params {
+                        if arg_types != func_type.params {
                             return Err(SemanticError::IncompatibleType(format!(
                                 "Function has incompatible parameter types: {:?}(declared) vs {:?}(given)",
-                                &arg_types, &callee_type.params
+                                &arg_types, &func_type.params
                             )));
                         }
 
-                        let ty = *(callee_type.return_type.clone());
+                        let ty = *(func_type.return_type.clone());
                         ty
                     }
+                    types::Type::Method(method_type) => {
+                        // It is forbidden to call a method without a "." or "->".
+                        if !matches!(**callee, ast::Expression::FieldAccess(_))
+                            && !matches!(**callee, ast::Expression::PointerFieldAccess(_))
+                        {
+                            return Err(SemanticError::MethodCallWithoutDotOrArrow(format!(
+                                "Method must be called with a '.' or '->'",
+                            )));
+                        }
+
+                        // Check if the number of arguments matches the number of parameters.
+                        let expected_arg_count = method_type.params.len();
+                        let given_arg_count = arg_types.len();
+                        if given_arg_count + 1 != expected_arg_count {
+                            return Err(SemanticError::IncompatibleType(format!(
+                                "Method has {} parameters, but {} arguments are given",
+                                expected_arg_count, given_arg_count
+                            )));
+                        }
+
+                        // Check if the args types match.
+                        if arg_types != method_type.params[1..] {
+                            return Err(SemanticError::IncompatibleType(format!(
+                                "Method has incompatible parameter types: {:?}(declared) vs {:?}(given)",
+                                &arg_types, &method_type.params
+                            )));
+                        }
+
+                        let ty = *(method_type.return_type.clone());
+                        ty
+                    }
+                    types::Type::StaticMethod(static_method_type) => {
+                        // Check if the number of arguments matches the number of parameters.
+                        let expected_arg_count = static_method_type.params.len();
+                        let given_arg_count = arg_types.len();
+                        if given_arg_count != expected_arg_count {
+                            return Err(SemanticError::IncompatibleType(format!(
+                                "Function has {} parameters, but {} arguments are given",
+                                expected_arg_count, given_arg_count
+                            )));
+                        }
+
+                        // Check if the args types match.
+                        if arg_types != static_method_type.params {
+                            return Err(SemanticError::IncompatibleType(format!(
+                                "Function has incompatible parameter types: {:?}(declared) vs {:?}(given)",
+                                &arg_types, &static_method_type.params
+                            )));
+                        }
+
+                        let ty = *(static_method_type.return_type.clone());
+                        ty
+                    }
+                    _ => unreachable!(),
                 };
 
                 self.type_of_expr.insert(key, ty.clone());
