@@ -7,6 +7,18 @@ struct Point {
 struct Line {
     start: *const Point;
     end: *const Point;
+
+    static_methods {
+        func new(start: *const Point, end: *const Point) Line {
+            return Line { start: start, end: end };
+        }
+    }
+
+    methods {
+        func length(self: *const Line) i32 {
+            return self->start->x;
+        }
+    }
 }
 
 interface Drawable {
