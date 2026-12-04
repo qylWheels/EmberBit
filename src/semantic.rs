@@ -93,6 +93,9 @@ impl SemanticChecker {
                     // Insert struct type into context.
                     self.struct_type_info.insert(s.name.clone(), s.clone());
                 }
+                ast::TopDefinition::Interface(i) => {
+                    unimplemented!()
+                }
                 ast::TopDefinition::Function(f) => {
                     let annotated_param_types: Vec<types::Type> = f
                         .params
@@ -120,6 +123,9 @@ impl SemanticChecker {
                 ast::TopDefinition::Import(i) => self.check_import(i)?,
                 ast::TopDefinition::Struct(s) => {
                     self.check_struct(s, ctx_tree.root_mut().append(HashMap::new()).as_ref())?
+                }
+                ast::TopDefinition::Interface(i) => {
+                    unimplemented!()
                 }
                 ast::TopDefinition::Function(f) => {
                     self.check_function(
