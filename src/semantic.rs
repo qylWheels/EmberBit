@@ -939,27 +939,42 @@ impl SemanticChecker {
                     SemanticError::NoType(format!("Type {} is not defined", &struct_name))
                 })?;
 
-                // Check if field exists.
+                // Check if field or method exists.
                 let field_exists = struct_def
                     .fields
                     .iter()
                     .any(|(name, _)| name == &field.name);
-                if !field_exists {
-                    return Err(SemanticError::UnboundedIdentifier(format!(
-                        "Field {} is not defined",
-                        field.name.clone()
-                    )));
-                }
+                let method_exists = struct_def.methods.iter().any(|f| f.name == field.name);
+                let ty = match (field_exists, method_exists) {
+                    (true, false) => {
+                        // Get field definition.
+                        let (_field_name, field_type) = &struct_def
+                            .fields
+                            .iter()
+                            .find(|(name, _)| name == &field.name)
+                            .unwrap();
 
-                // Get field definition.
-                let (_field_name, field_type) = &struct_def
-                    .fields
-                    .iter()
-                    .find(|(name, _)| name == &field.name)
-                    .unwrap();
+                        // Get field type.
+                        field_type.clone()
+                    }
+                    (false, true) => {
+                        // Get method definition.
+                        let method = struct_def
+                            .methods
+                            .iter()
+                            .find(|f| f.name == field.name)
+                            .unwrap();
 
-                // Get field type.
-                let ty = field_type.clone();
+                        // Get method type.
+                        types::Type::Method(self.get_type_of_function(method)?)
+                    }
+                    _ => {
+                        return Err(SemanticError::UnboundedIdentifier(format!(
+                            "Field or method {} is not defined",
+                            field.name.clone()
+                        )));
+                    }
+                };
 
                 // Store type of node.
                 self.type_of_expr.insert(key, ty.clone());
