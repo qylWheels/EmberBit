@@ -935,6 +935,7 @@ impl SemanticChecker {
                 self.type_of_expr.insert(key, field_type.clone());
                 Ok(field_type.clone())
             }
+            ast::Expression::StaticMethodAccess(_) => unimplemented!(),
         }
     }
 }
