@@ -53,6 +53,9 @@ pub fn parse_module<'a>(input: &mut &'a str) -> Result<ast::Module> {
 fn parse_struct_definition<'a>(input: &mut &'a str) -> Result<ast::StructDefinition> {
     let parse_field_def = parse_id_and_type.map(|(id, ty)| (id.clone(), ty.clone()));
 
+    let parse_static_method_def_block =
+        ("static_methods", ws!(parse_function_block)).map(|(_, methods)| methods);
+
     let parse_method_def_block = ("methods", ws!(parse_function_block)).map(|(_, methods)| methods);
 
     let parse_struct_def = (
@@ -61,13 +64,19 @@ fn parse_struct_definition<'a>(input: &mut &'a str) -> Result<ast::StructDefinit
         ws!(parse_available_name),
         '{',
         ws!(repeat(0.., ws!(terminated(ws!(parse_field_def), ';')))),
+        ws!(opt(parse_static_method_def_block)),
         ws!(opt(parse_method_def_block)),
         '}',
     )
         .map(
-            |(_, _, id, _, fields, methods_opt, _)| ast::StructDefinition {
+            |(_, _, id, _, fields, static_methods_opt, methods_opt, _)| ast::StructDefinition {
                 name: id.clone(),
                 fields,
+                static_methods: if let Some(static_methods) = static_methods_opt {
+                    static_methods
+                } else {
+                    vec![]
+                },
                 methods: if let Some(methods) = methods_opt {
                     methods
                 } else {
