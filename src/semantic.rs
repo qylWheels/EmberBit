@@ -57,6 +57,19 @@ impl SemanticChecker {
         self.struct_type_info.get(struct_name)
     }
 
+    fn get_type_of_function(&self, func: &ast::FunctionDefinition) -> Result<types::FunctionType> {
+        let param_types = func
+            .params
+            .iter()
+            .map(|(_, ty)| ty.clone())
+            .collect::<Vec<_>>();
+        let return_type = func.return_type.clone();
+        Ok(types::FunctionType {
+            params: param_types,
+            return_type: Box::new(return_type),
+        })
+    }
+
     pub fn type_annotation_to_type(&self, type_annotation: &types::Type) -> Result<types::Type> {
         Ok(type_annotation.clone())
     }
