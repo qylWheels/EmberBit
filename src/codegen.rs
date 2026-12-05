@@ -59,7 +59,25 @@ impl<'a> CodeGenerator<'a> {
             .top_definitions
             .iter()
             .map(|topdef| match topdef {
-                ast::TopDefinition::Struct(s) => quote! { struct $(s.name.clone());$['\r'] },
+                ast::TopDefinition::Struct(s) => {
+                    let static_method_forward_decl_tokens = s.static_methods.iter().map(|static_method| {
+                        let static_method_name = static_method.name.clone();
+                        quote! {
+                            $(self.generate_struct_method_name("", &s.name, &static_method_name))
+                        }
+                    }).collect::<Vec<_>>();
+                    let method_forward_decl_tokens = s.methods.iter().map(|method| {
+                        let method_name = method.name.clone();
+                        quote! {
+                            $(self.generate_struct_method_name("", &s.name, &method_name))
+                        }
+                    }).collect::<Vec<_>>();
+                    quote! {
+                        $(for static_method in static_method_forward_decl_tokens join(;$['\n']) => $static_method)
+                        $(for method in method_forward_decl_tokens join(;$['\n']) => $method)
+                        struct $(s.name.clone());$['\r']
+                    }
+                }
                 ast::TopDefinition::Function(f) => {
                     let return_type_tokens = self.generate_type(&f.return_type);
                     let name = f.name.clone();
