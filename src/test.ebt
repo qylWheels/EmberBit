@@ -5,23 +5,23 @@ struct Point {
 }
 
 struct Line {
-    start: *const Point;
-    end: *const Point;
+    start: Point;
+    end: Point;
 
     static_methods {
-        func new(start: *const Point, end: *const Point) Line {
+        func new(start: Point, end: Point) Line {
             return Line { start: start, end: end };
         }
     }
 
     methods {
         func length(self: *const Line) i32 {
-            const x1 = self->start->x;
-            const y1 = self->start->y;
-            const z1 = self->start->z;
-            const x2 = self->end->x;
-            const y2 = self->end->y;
-            const z2 = self->end->z;
+            const x1 = self->start.x;
+            const y1 = self->start.y;
+            const z1 = self->start.z;
+            const x2 = self->end.x;
+            const y2 = self->end.y;
+            const z2 = self->end.z;
             const delta_x = x1 - x2;
             const delta_y = y1 - y2;
             const delta_z = z1 - z2;
@@ -43,7 +43,7 @@ func fibonacci(n: i32) i32 {
 func main() i32 {
     const p1 = Point { x: 1, y: 2, z: 3 };
     const p2 = Point { x: 3, y: 4, z: 5 };
-    const l = Line::new(&const p1, &const p2);
+    const l = Line::new(p1, p2);
 
     return l.length();
 }
