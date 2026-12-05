@@ -87,15 +87,25 @@ impl<'a> CodeGenerator<'a> {
                 ast::TopDefinition::Struct(s) => {
                     let static_method_forward_decl_tokens = s.static_methods.iter().map(|static_method| {
                         let static_method_name = static_method.name.clone();
-                        quote! {
-                            $(self.generate_struct_method_name_token("", &s.name, &static_method_name))
-                        }
+                        let static_method_name_in_c = self.generate_struct_method_name("", &s.name, &static_method_name);
+                        let new_ast = ast::FunctionDefinition {
+                            name: static_method_name_in_c,
+                            params: static_method.params.clone(),
+                            return_type: static_method.return_type.clone(),
+                            body: static_method.body.clone(),
+                        };
+                        self.generate_function_declaration_tokens(&new_ast)
                     }).collect::<Vec<_>>();
                     let method_forward_decl_tokens = s.methods.iter().map(|method| {
                         let method_name = method.name.clone();
-                        quote! {
-                            $(self.generate_struct_method_name_token("", &s.name, &method_name))
-                        }
+                        let method_name_in_c = self.generate_struct_method_name("", &s.name, &method_name);
+                        let new_ast = ast::FunctionDefinition {
+                            name: method_name_in_c,
+                            params: method.params.clone(),
+                            return_type: method.return_type.clone(),
+                            body: method.body.clone(),
+                        };
+                        self.generate_function_declaration_tokens(&new_ast)
                     }).collect::<Vec<_>>();
                     quote! {
                         $(for static_method in static_method_forward_decl_tokens join(;$['\n']) => $static_method)
