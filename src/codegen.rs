@@ -43,6 +43,14 @@ impl<'a> CodeGenerator<'a> {
         }
     }
 
+    fn generate_struct_name(&self, module_name: &str, struct_name: &str) -> String {
+        format!("_{}_{}", module_name, struct_name)
+    }
+
+    fn generate_struct_name_token(&self, module_name: &str, struct_name: &str) -> c::Tokens {
+        quote! { $(self.generate_struct_name(module_name, struct_name)) }
+    }
+
     fn generate_struct_method_name(
         &self,
         module_name: &str,
