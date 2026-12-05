@@ -78,7 +78,7 @@ impl<'a> CodeGenerator<'a> {
         quote! {$return_type_tokens $name($(for param in params_tokens join(, ) => $param));$['\r']}
     }
 
-    pub fn generate_module(&self, module: &ast::Module) -> c::Tokens {
+    pub fn generate_module(&self, module_name: &str, module: &ast::Module) -> c::Tokens {
         // Generate forward declarations.
         let forward_decls_tokens = module
             .top_definitions
@@ -87,7 +87,7 @@ impl<'a> CodeGenerator<'a> {
                 ast::TopDefinition::Struct(s) => {
                     let static_method_forward_decl_tokens = s.static_methods.iter().map(|static_method| {
                         let static_method_name = static_method.name.clone();
-                        let static_method_name_in_c = self.generate_struct_method_name("", &s.name, &static_method_name);
+                        let static_method_name_in_c = self.generate_struct_method_name(module_name, &s.name, &static_method_name);
                         let new_ast = ast::FunctionDefinition {
                             name: static_method_name_in_c,
                             params: static_method.params.clone(),
@@ -98,7 +98,7 @@ impl<'a> CodeGenerator<'a> {
                     }).collect::<Vec<_>>();
                     let method_forward_decl_tokens = s.methods.iter().map(|method| {
                         let method_name = method.name.clone();
-                        let method_name_in_c = self.generate_struct_method_name("", &s.name, &method_name);
+                        let method_name_in_c = self.generate_struct_method_name(module_name, &s.name, &method_name);
                         let new_ast = ast::FunctionDefinition {
                             name: method_name_in_c,
                             params: method.params.clone(),
@@ -124,8 +124,8 @@ impl<'a> CodeGenerator<'a> {
             .top_definitions
             .iter()
             .map(|topdef| match topdef {
-                ast::TopDefinition::Struct(s) => self.generate_struct(s),
-                ast::TopDefinition::Function(f) => self.generate_function(f),
+                ast::TopDefinition::Struct(s) => self.generate_struct(module_name, s),
+                ast::TopDefinition::Function(f) => self.generate_function(module_name, f),
                 _ => quote! {},
             })
             .fold(quote!(), |acc, def| quote! {$acc $def});
@@ -137,7 +137,7 @@ impl<'a> CodeGenerator<'a> {
         }
     }
 
-    fn generate_struct(&self, struct_def: &ast::StructDefinition) -> c::Tokens {
+    fn generate_struct(&self, module_name: &str, struct_def: &ast::StructDefinition) -> c::Tokens {
         let name = struct_def.name.clone();
         let fields_tokens = struct_def
             .fields
@@ -155,12 +155,12 @@ impl<'a> CodeGenerator<'a> {
             .map(|static_method| {
                 let static_method_name = static_method.name.clone();
                 let new_ast = ast::FunctionDefinition {
-                    name: self.generate_struct_method_name("", &name, &static_method_name),
+                    name: self.generate_struct_method_name(module_name, &name, &static_method_name),
                     params: static_method.params.clone(),
                     return_type: static_method.return_type.clone(),
                     body: static_method.body.clone(),
                 };
-                self.generate_function(&new_ast)
+                self.generate_function(module_name, &new_ast)
             })
             .collect::<Vec<_>>();
         let method_tokens = struct_def
@@ -169,12 +169,12 @@ impl<'a> CodeGenerator<'a> {
             .map(|method| {
                 let method_name = method.name.clone();
                 let new_ast = ast::FunctionDefinition {
-                    name: self.generate_struct_method_name("", &name, &method_name),
+                    name: self.generate_struct_method_name(module_name, &name, &method_name),
                     params: method.params.clone(),
                     return_type: method.return_type.clone(),
                     body: method.body.clone(),
                 };
-                self.generate_function(&new_ast)
+                self.generate_function(module_name, &new_ast)
             })
             .collect::<Vec<_>>();
         quote! {
@@ -186,7 +186,7 @@ impl<'a> CodeGenerator<'a> {
         }
     }
 
-    fn generate_function(&self, func: &ast::FunctionDefinition) -> c::Tokens {
+    fn generate_function(&self, module_name: &str, func: &ast::FunctionDefinition) -> c::Tokens {
         let return_type_tokens = self.generate_type(&func.return_type);
         let name = func.name.clone();
         let params_tokens = func
@@ -202,7 +202,7 @@ impl<'a> CodeGenerator<'a> {
         let stmt_tokens = func
             .body
             .iter()
-            .map(|stmt| quote! { $(self.generate_statement(stmt))$['\r'] })
+            .map(|stmt| quote! { $(self.generate_statement(module_name, stmt))$['\r'] })
             .collect::<Vec<_>>();
         quote! {
             $return_type_tokens $name($(for param in params_tokens join(, ) => $param)) {
@@ -211,7 +211,7 @@ impl<'a> CodeGenerator<'a> {
         }
     }
 
-    fn generate_statement(&self, stmt: &ast::Statement) -> c::Tokens {
+    fn generate_statement(&self, module_name: &str, stmt: &ast::Statement) -> c::Tokens {
         match stmt {
             ast::Statement::ConstDef(ast::ConstDefStatement { name, ty, expr })
             | ast::Statement::VarDef(ast::VarDefStatement { name, ty, expr }) => {
@@ -220,7 +220,7 @@ impl<'a> CodeGenerator<'a> {
                     None => self
                         .generate_type(self.semantic_checker.get_type_of_expression(expr).unwrap()),
                 };
-                let expr_tokens = self.generate_expression(expr);
+                let expr_tokens = self.generate_expression(module_name, expr);
                 let qualifier = if matches!(stmt, ast::Statement::ConstDef(_)) {
                     "const"
                 } else {
@@ -231,8 +231,8 @@ impl<'a> CodeGenerator<'a> {
                 }
             }
             ast::Statement::Assignment(ast::AssignmentStatement { lhs, rhs }) => {
-                let lhs_tokens = self.generate_expression(lhs);
-                let rhs_tokens = self.generate_expression(rhs);
+                let lhs_tokens = self.generate_expression(module_name, lhs);
+                let rhs_tokens = self.generate_expression(module_name, rhs);
                 quote! {
                     $lhs_tokens = $rhs_tokens;
                 }
@@ -242,14 +242,14 @@ impl<'a> CodeGenerator<'a> {
                 then_branch,
                 else_branch,
             }) => {
-                let cond_tokens = self.generate_expression(condition);
+                let cond_tokens = self.generate_expression(module_name, condition);
                 let then_branch_tokens = then_branch
                     .iter()
-                    .map(|stmt| self.generate_statement(stmt))
+                    .map(|stmt| self.generate_statement(module_name, stmt))
                     .collect::<Vec<_>>();
                 let else_branch_tokens = else_branch
                     .iter()
-                    .map(|stmt| self.generate_statement(stmt))
+                    .map(|stmt| self.generate_statement(module_name, stmt))
                     .collect::<Vec<_>>();
 
                 quote! {
@@ -261,10 +261,10 @@ impl<'a> CodeGenerator<'a> {
                 }
             }
             ast::Statement::While(ast::WhileStatement { condition, body }) => {
-                let cond_tokens = self.generate_expression(condition);
+                let cond_tokens = self.generate_expression(module_name, condition);
                 let body_tokens = body
                     .iter()
-                    .map(|stmt| self.generate_statement(stmt))
+                    .map(|stmt| self.generate_statement(module_name, stmt))
                     .collect::<Vec<_>>();
                 quote! {
                     while ($cond_tokens) {
@@ -273,13 +273,13 @@ impl<'a> CodeGenerator<'a> {
                 }
             }
             ast::Statement::Return(ast::ReturnStatement { expr }) => {
-                let expr_tokens = self.generate_expression(expr);
+                let expr_tokens = self.generate_expression(module_name, expr);
                 quote! {
                     return $expr_tokens;
                 }
             }
             ast::Statement::Expression(ast::ExpressionStatement { expr }) => {
-                let expr_tokens = self.generate_expression(expr);
+                let expr_tokens = self.generate_expression(module_name, expr);
                 quote! {
                     $expr_tokens;
                 }
@@ -287,11 +287,11 @@ impl<'a> CodeGenerator<'a> {
         }
     }
 
-    fn generate_expression(&self, expr: &ast::Expression) -> c::Tokens {
+    fn generate_expression(&self, module_name: &str, expr: &ast::Expression) -> c::Tokens {
         match expr {
             ast::Expression::Binary(ast::BinaryExpression { lhs, op, rhs }) => {
-                let lhs_tokens = self.generate_expression(lhs);
-                let rhs_tokens = self.generate_expression(rhs);
+                let lhs_tokens = self.generate_expression(module_name, lhs);
+                let rhs_tokens = self.generate_expression(module_name, rhs);
                 let op = match op {
                     ast::BinaryOp::Add => "+",
                     ast::BinaryOp::Sub => "-",
@@ -309,10 +309,10 @@ impl<'a> CodeGenerator<'a> {
                 }
             }
             ast::Expression::Call(ast::CallExpression { callee, args }) => {
-                let callee_tokens = self.generate_expression(callee);
+                let callee_tokens = self.generate_expression(module_name, callee);
                 let args_tokens = args
                     .iter()
-                    .map(|arg| self.generate_expression(arg))
+                    .map(|arg| self.generate_expression(module_name, arg))
                     .collect::<Vec<_>>();
                 match self
                     .semantic_checker
@@ -330,7 +330,7 @@ impl<'a> CodeGenerator<'a> {
                             ) => base,
                             _ => unreachable!(),
                         };
-                        let obj_tokens = self.generate_expression(obj);
+                        let obj_tokens = self.generate_expression(module_name, obj);
                         let comma_token = if args_tokens.is_empty() { "" } else { ", " };
                         quote! {
                             $callee_tokens(&$obj_tokens$comma_token$(for arg in args_tokens join(, ) => $arg))
@@ -347,7 +347,7 @@ impl<'a> CodeGenerator<'a> {
                 let fields_tokens = fields
                     .iter()
                     .map(|(_, expr)| {
-                        let expr_tokens = self.generate_expression(expr);
+                        let expr_tokens = self.generate_expression(module_name, expr);
                         quote! {
                             $expr_tokens
                         }
@@ -358,7 +358,7 @@ impl<'a> CodeGenerator<'a> {
                 }
             }
             ast::Expression::FieldAccess(ast::FieldAccessExpression { base, field }) => {
-                let base_tokens = self.generate_expression(base);
+                let base_tokens = self.generate_expression(module_name, base);
                 let expr_type = self.semantic_checker.get_type_of_expression(expr).unwrap();
                 match expr_type {
                     types::Type::Method(_) => {
@@ -371,7 +371,7 @@ impl<'a> CodeGenerator<'a> {
                             _ => unreachable!(),
                         };
                         quote! {
-                            $(self.generate_struct_method_name_token("", &struct_name, &field.name))
+                            $(self.generate_struct_method_name_token(module_name, &struct_name, &field.name))
                         }
                     }
                     _ => {
@@ -385,7 +385,7 @@ impl<'a> CodeGenerator<'a> {
                 base,
                 field,
             }) => {
-                let base_tokens = self.generate_expression(base);
+                let base_tokens = self.generate_expression(module_name, base);
                 let expr_type = self.semantic_checker.get_type_of_expression(expr).unwrap();
                 match expr_type {
                     types::Type::Method(_) => {
@@ -398,7 +398,7 @@ impl<'a> CodeGenerator<'a> {
                             _ => unreachable!(),
                         };
                         quote! {
-                            $(self.generate_struct_method_name_token("", &struct_name, &field.name))
+                            $(self.generate_struct_method_name_token(module_name, &struct_name, &field.name))
                         }
                     }
                     _ => {
@@ -413,11 +413,11 @@ impl<'a> CodeGenerator<'a> {
                 method_name,
             }) => {
                 quote! {
-                    $(self.generate_struct_method_name_token("", &struct_name.name, &method_name.name))
+                    $(self.generate_struct_method_name_token(module_name, &struct_name.name, &method_name.name))
                 }
             }
             ast::Expression::AddressOfMutable(expr) | ast::Expression::AddressOfImmutable(expr) => {
-                let expr_tokens = self.generate_expression(expr);
+                let expr_tokens = self.generate_expression(module_name, expr);
                 quote! { &$expr_tokens }
             }
             ast::Expression::Identifier(ast::Identifier { name }) => quote! { $name },
