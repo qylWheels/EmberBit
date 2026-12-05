@@ -328,20 +328,19 @@ impl<'a> CodeGenerator<'a> {
                     .unwrap()
                 {
                     types::Type::Method(_) => {
-                        let obj = match &**callee {
+                        let obj_tokens = match &**callee {
                             ast::Expression::FieldAccess(ast::FieldAccessExpression {
                                 base,
                                 field: _,
-                            })
-                            | ast::Expression::PointerFieldAccess(
+                            }) => quote! { &$(self.generate_expression(module_name, base)) },
+                            ast::Expression::PointerFieldAccess(
                                 ast::PointerFieldAccessExpression { base, field: _ },
-                            ) => base,
+                            ) => self.generate_expression(module_name, base),
                             _ => unreachable!(),
                         };
-                        let obj_tokens = self.generate_expression(module_name, obj);
                         let comma_token = if args_tokens.is_empty() { "" } else { ", " };
                         quote! {
-                            $callee_tokens(&$obj_tokens$comma_token$(for arg in args_tokens join(, ) => $arg))
+                            $callee_tokens($obj_tokens$comma_token$(for arg in args_tokens join(, ) => $arg))
                         }
                     }
                     _ => {
