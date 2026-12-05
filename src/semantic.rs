@@ -1068,8 +1068,10 @@ impl SemanticChecker {
                     )))?;
 
                 let method_type = self.get_type_of_function(method)?;
+                let ty = types::Type::StaticMethod(method_type);
 
-                Ok(types::Type::StaticMethod(method_type))
+                self.type_of_expr.insert(key, ty.clone());
+                Ok(ty)
             }
         }
     }
