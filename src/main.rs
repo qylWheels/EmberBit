@@ -11,6 +11,9 @@ fn main() {
     let mut module = parser::parse_module(&mut src).unwrap();
     let mut checker = semantic::SemanticChecker::new();
     checker.check_module(&mut module).unwrap();
-    let desugarer = desugar::Desugarer::new(&checker);
-    let desugared_module = desugarer.desugar_module(&module);
+    // let desugarer = desugar::Desugarer::new(&checker);
+    // let desugared_module = desugarer.desugar_module(&module);
+    let code_generator = codegen::CodeGenerator::new(&checker);
+    let module_tokens = code_generator.generate_module(&module);
+    println!("{}", module_tokens.to_file_string().unwrap());
 }
