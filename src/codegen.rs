@@ -44,7 +44,7 @@ impl<'a> CodeGenerator<'a> {
     }
 
     /// Generate the name of a struct method/static method in C.
-    fn generate_struct_method_name(
+    fn generate_struct_method_name_token(
         &self,
         module_name: &str,
         struct_name: &str,
@@ -63,13 +63,13 @@ impl<'a> CodeGenerator<'a> {
                     let static_method_forward_decl_tokens = s.static_methods.iter().map(|static_method| {
                         let static_method_name = static_method.name.clone();
                         quote! {
-                            $(self.generate_struct_method_name("", &s.name, &static_method_name))
+                            $(self.generate_struct_method_name_token("", &s.name, &static_method_name))
                         }
                     }).collect::<Vec<_>>();
                     let method_forward_decl_tokens = s.methods.iter().map(|method| {
                         let method_name = method.name.clone();
                         quote! {
-                            $(self.generate_struct_method_name("", &s.name, &method_name))
+                            $(self.generate_struct_method_name_token("", &s.name, &method_name))
                         }
                     }).collect::<Vec<_>>();
                     quote! {
