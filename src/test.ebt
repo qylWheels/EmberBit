@@ -4,6 +4,10 @@ struct Point {
     z: i32;
 }
 
+interface ILength {
+    func len(self: *const Self) i32;
+}
+
 struct Line {
     start: Point;
     end: Point;
@@ -26,6 +30,14 @@ struct Line {
             const delta_y = y1 - y2;
             const delta_z = z1 - z2;
             return delta_x * delta_x + delta_y * delta_y + delta_z * delta_z;
+        }
+    }
+
+    interfaces {
+        ILength {
+            func len(self: *const Line) i32 {
+                return 0;
+            }
         }
     }
 }
