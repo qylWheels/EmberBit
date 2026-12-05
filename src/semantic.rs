@@ -21,6 +21,7 @@ pub enum SemanticError {
     Assignable(String),
     InvalidMethodSignature(String),
     MethodCallWithoutDotOrArrow(String),
+    InterfaceMethodParamType(String),
 }
 
 pub type Result<T> = std::result::Result<T, SemanticError>;
@@ -144,7 +145,21 @@ impl SemanticChecker {
                     self.check_struct(s, ctx_tree.root_mut().append(HashMap::new()).as_ref())?
                 }
                 ast::TopDefinition::Interface(i) => {
-                    unimplemented!()
+                    // Ensure first parameter in every method in interface
+                    // has type "Self".
+                    for method in &i.method_sigs {
+                        if method.params.is_empty()
+                            || !matches!(
+                                &method.params[0].1,
+                                types::Type::Trivial(types::TrivialType { name }) if name == "Self"
+                            )
+                        {
+                            return Err(SemanticError::InterfaceMethodParamType(format!(
+                                "First parameter of method {} must have type \"Self\"",
+                                method.name.clone()
+                            )));
+                        }
+                    }
                 }
                 ast::TopDefinition::Function(f) => {
                     self.check_function(
