@@ -261,8 +261,33 @@ impl<'a> CodeGenerator<'a> {
                     .iter()
                     .map(|arg| self.generate_expression(arg))
                     .collect::<Vec<_>>();
-                quote! {
-                    $callee_tokens($(for arg in args_tokens join(, ) => $arg))
+                match self
+                    .semantic_checker
+                    .get_type_of_expression(callee)
+                    .unwrap()
+                {
+                    types::Type::Method(_) => {
+                        let obj = match &**callee {
+                            ast::Expression::FieldAccess(ast::FieldAccessExpression {
+                                base,
+                                field: _,
+                            })
+                            | ast::Expression::PointerFieldAccess(
+                                ast::PointerFieldAccessExpression { base, field: _ },
+                            ) => base,
+                            _ => unreachable!(),
+                        };
+                        let obj_tokens = self.generate_expression(obj);
+                        let comma_token = if args_tokens.is_empty() { "" } else { ", " };
+                        quote! {
+                            $callee_tokens($obj_tokens$comma_token$(for arg in args_tokens join(, ) => $arg))
+                        }
+                    }
+                    _ => {
+                        quote! {
+                            $callee_tokens($(for arg in args_tokens join(, ) => $arg))
+                        }
+                    }
                 }
             }
             ast::Expression::Struct(ast::StructExpression { name, fields }) => {
