@@ -319,7 +319,7 @@ impl<'a> CodeGenerator<'a> {
                         let obj_tokens = self.generate_expression(obj);
                         let comma_token = if args_tokens.is_empty() { "" } else { ", " };
                         quote! {
-                            $callee_tokens($obj_tokens$comma_token$(for arg in args_tokens join(, ) => $arg))
+                            $callee_tokens(&$obj_tokens$comma_token$(for arg in args_tokens join(, ) => $arg))
                         }
                     }
                     _ => {
