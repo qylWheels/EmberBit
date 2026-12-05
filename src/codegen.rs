@@ -178,11 +178,11 @@ impl<'a> CodeGenerator<'a> {
             })
             .collect::<Vec<_>>();
         quote! {
-            $(for static_method in static_method_tokens join($['\n']) => $static_method)
-            $(for method in method_tokens join($['\n']) => $method)
             struct $name {
                 $(for field in fields_tokens join($['\r']) => $field)
             };$['\n']
+            $(for static_method in static_method_tokens join($['\n']) => $static_method)
+            $(for method in method_tokens join($['\n']) => $method)
         }
     }
 
