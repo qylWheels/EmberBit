@@ -22,6 +22,7 @@ pub enum SemanticError {
     InvalidMethodSignature(String),
     MethodCallWithoutDotOrArrow(String),
     InterfaceMethodParamType(String),
+    InterfaceMethodNotAllImplemented(String),
 }
 
 pub type Result<T> = std::result::Result<T, SemanticError>;
@@ -219,6 +220,33 @@ impl SemanticChecker {
         // Check methods.
         for method in &struct_def.methods {
             self.check_method(method, ctx, &struct_def.name)?;
+        }
+
+        // Check interface methods.
+        for (interface_name, method_impls) in &struct_def.interfaces {
+            // Check if all interface methods are implemented.
+            let should_implements = self
+                .interface_info
+                .get(interface_name)
+                .ok_or(SemanticError::UnknownType(format!(
+                    "Interface {} is not defined.",
+                    interface_name.clone()
+                )))?
+                .method_sigs
+                .iter()
+                .map(|method| method.name.clone())
+                .collect::<Vec<_>>();
+            let actual_implements = method_impls
+                .iter()
+                .map(|method| method.name.clone())
+                .collect::<Vec<_>>();
+            if should_implements != actual_implements {
+                return Err(SemanticError::InterfaceMethodNotAllImplemented(format!(
+                    "Struct {} must implement all methods in interface {}.",
+                    struct_def.name.clone(),
+                    interface_name.clone()
+                )));
+            }
         }
 
         Ok(())
