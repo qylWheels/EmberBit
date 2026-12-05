@@ -149,8 +149,23 @@ impl<'a> CodeGenerator<'a> {
                 self.generate_function(&new_ast)
             })
             .collect::<Vec<_>>();
+        let method_tokens = struct_def
+            .methods
+            .iter()
+            .map(|method| {
+                let method_name = method.name.clone();
+                let new_ast = ast::FunctionDefinition {
+                    name: self.generate_struct_method_name("", &name, &method_name),
+                    params: method.params.clone(),
+                    return_type: method.return_type.clone(),
+                    body: method.body.clone(),
+                };
+                self.generate_function(&new_ast)
+            })
+            .collect::<Vec<_>>();
         quote! {
             $(for static_method in static_method_tokens join($['\n']) => $static_method)
+            $(for method in method_tokens join($['\n']) => $method)
             struct $name {
                 $(for field in fields_tokens join($['\r']) => $field)
             };$['\n']
