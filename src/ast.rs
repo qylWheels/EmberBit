@@ -33,6 +33,7 @@ pub struct StructDefinition {
     pub fields: Vec<(String, Type)>,
     pub static_methods: Vec<FunctionDefinition>,
     pub methods: Vec<FunctionDefinition>,
+    pub interfaces: Vec<(String, Vec<FunctionDefinition>)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
