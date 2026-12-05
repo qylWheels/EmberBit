@@ -16,7 +16,16 @@ struct Line {
 
     methods {
         func length(self: *const Line) i32 {
-            return self->start->x;
+            const x1 = self->start->x;
+            const y1 = self->start->y;
+            const z1 = self->start->z;
+            const x2 = self->end->x;
+            const y2 = self->end->y;
+            const z2 = self->end->z;
+            const delta_x = x1 - x2;
+            const delta_y = y1 - y2;
+            const delta_z = z1 - z2;
+            return delta_x * delta_x + delta_y * delta_y + delta_z * delta_z;
         }
     }
 }
@@ -36,5 +45,5 @@ func main() i32 {
     const p2 = Point { x: 3, y: 4, z: 5 };
     const l = Line::new(&const p1, &const p2);
 
-    return get_x(&const p1);
+    return l.length();
 }
