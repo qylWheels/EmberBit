@@ -36,9 +36,16 @@ pub struct StructDefinition {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct FunctionSignature {
+    pub name: String,
+    pub params: Vec<(String, Type)>,
+    pub return_type: Type,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct InterfaceDefinition {
     pub name: String,
-    pub fields: Vec<(String, FunctionType)>,
+    pub methods: Vec<FunctionSignature>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
