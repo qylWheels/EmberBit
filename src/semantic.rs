@@ -148,12 +148,19 @@ impl SemanticChecker {
                     // Ensure first parameter in every method in interface
                     // has type "Self".
                     for method in &i.method_sigs {
-                        if method.params.is_empty()
-                            || !matches!(
-                                &method.params[0].1,
-                                types::Type::Trivial(types::TrivialType { name }) if name == "Self"
-                            )
-                        {
+                        let matches_const_ptr = matches!(
+                            &method.params[0].1,
+                            types::Type::ImmutablePointer(ty)
+                                if matches!(&**ty, types::Type::Trivial(types::TrivialType { name })
+                                    if name == "Self")
+                        );
+                        let matches_var_ptr = matches!(
+                            &method.params[0].1,
+                            types::Type::MutablePointer(ty)
+                                if matches!(&**ty, types::Type::Trivial(types::TrivialType { name })
+                                    if name == "Self")
+                        );
+                        if method.params.is_empty() || (!matches_const_ptr && !matches_var_ptr) {
                             return Err(SemanticError::InterfaceMethodParamType(format!(
                                 "First parameter of method {} must have type \"Self\"",
                                 method.name.clone()
