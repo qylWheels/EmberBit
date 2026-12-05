@@ -45,7 +45,7 @@ pub struct FunctionSignature {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct InterfaceDefinition {
     pub name: String,
-    pub methods: Vec<FunctionSignature>,
+    pub method_sigs: Vec<FunctionSignature>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
