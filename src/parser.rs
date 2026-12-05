@@ -58,6 +58,27 @@ fn parse_struct_definition<'a>(input: &mut &'a str) -> Result<ast::StructDefinit
 
     let parse_method_def_block = ("methods", ws!(parse_function_block)).map(|(_, methods)| methods);
 
+    let parse_interface_impl_block = (
+        ws!(parse_available_name),
+        ws!("{"),
+        ws!(repeat(0.., parse_function)),
+        ws!("}"),
+    )
+        .map(|(name, _, methods, _): (String, _, Vec<_>, _)| (name.clone(), methods.clone()));
+
+    let parse_interface_def_block = (
+        "interfaces",
+        ws!("{"),
+        repeat(0.., parse_interface_impl_block),
+        ws! {"}"},
+    )
+        .map(|(_, _, interfaces, _): (_, _, Vec<_>, _)| {
+            interfaces
+                .iter()
+                .map(|interface| (interface.0.clone(), interface.1.clone()))
+                .collect::<Vec<_>>()
+        });
+
     let parse_struct_def = (
         "struct",
         multispace1,
@@ -66,22 +87,30 @@ fn parse_struct_definition<'a>(input: &mut &'a str) -> Result<ast::StructDefinit
         ws!(repeat(0.., ws!(terminated(ws!(parse_field_def), ';')))),
         ws!(opt(parse_static_method_def_block)),
         ws!(opt(parse_method_def_block)),
+        ws!(opt(parse_interface_def_block)),
         '}',
     )
         .map(
-            |(_, _, id, _, fields, static_methods_opt, methods_opt, _)| ast::StructDefinition {
-                name: id.clone(),
-                fields,
-                static_methods: if let Some(static_methods) = static_methods_opt {
-                    static_methods
-                } else {
-                    vec![]
-                },
-                methods: if let Some(methods) = methods_opt {
-                    methods
-                } else {
-                    vec![]
-                },
+            |(_, _, id, _, fields, static_methods_opt, methods_opt, interfaces_opt, _)| {
+                ast::StructDefinition {
+                    name: id.clone(),
+                    fields,
+                    static_methods: if let Some(static_methods) = static_methods_opt {
+                        static_methods
+                    } else {
+                        vec![]
+                    },
+                    methods: if let Some(methods) = methods_opt {
+                        methods
+                    } else {
+                        vec![]
+                    },
+                    interfaces: if let Some(interfaces) = interfaces_opt {
+                        interfaces
+                    } else {
+                        vec![]
+                    },
+                }
             },
         );
 
