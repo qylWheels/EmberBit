@@ -294,6 +294,14 @@ impl<'a> CodeGenerator<'a> {
                     $base_tokens->$(&field.name)
                 }
             }
+            ast::Expression::StaticMethodAccess(ast::StaticMethodAccessExpression {
+                struct_name,
+                method_name,
+            }) => {
+                quote! {
+                    $(self.generate_struct_method_name("", &struct_name.name, &method_name.name))
+                }
+            }
             ast::Expression::AddressOfMutable(expr) | ast::Expression::AddressOfImmutable(expr) => {
                 let expr_tokens = self.generate_expression(expr);
                 quote! { &$expr_tokens }
