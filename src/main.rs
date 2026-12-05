@@ -14,6 +14,6 @@ fn main() {
     // let desugarer = desugar::Desugarer::new(&checker);
     // let desugared_module = desugarer.desugar_module(&module);
     let code_generator = codegen::CodeGenerator::new(&checker);
-    let module_tokens = code_generator.generate_module(&module);
+    let module_tokens = code_generator.generate_module("main", &module);
     println!("{}", module_tokens.to_file_string().unwrap());
 }
