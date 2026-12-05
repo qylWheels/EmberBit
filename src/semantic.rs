@@ -113,7 +113,7 @@ impl SemanticChecker {
                     self.struct_type_info.insert(s.name.clone(), s.clone());
                 }
                 ast::TopDefinition::Interface(i) => {
-                    unimplemented!()
+                    self.interface_info.insert(i.name.clone(), i.clone());
                 }
                 ast::TopDefinition::Function(f) => {
                     let annotated_param_types: Vec<types::Type> = f
