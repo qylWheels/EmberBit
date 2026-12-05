@@ -43,6 +43,15 @@ impl<'a> CodeGenerator<'a> {
         }
     }
 
+    fn generate_struct_method_name(
+        &self,
+        module_name: &str,
+        struct_name: &str,
+        method_name: &str,
+    ) -> String {
+        format!("_{}_{}_{}", module_name, struct_name, method_name)
+    }
+
     /// Generate the name of a struct method/static method in C.
     fn generate_struct_method_name_token(
         &self,
@@ -50,7 +59,7 @@ impl<'a> CodeGenerator<'a> {
         struct_name: &str,
         method_name: &str,
     ) -> c::Tokens {
-        quote! { _$(module_name)_$(struct_name)_$(method_name) }
+        quote! { $(self.generate_struct_method_name(module_name, struct_name, method_name)) }
     }
 
     pub fn generate_module(&self, module: &ast::Module) -> c::Tokens {
