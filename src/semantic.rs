@@ -38,6 +38,9 @@ pub struct SemanticChecker {
     /// Struct type information.
     struct_type_info: HashMap<String, ast::StructDefinition>,
 
+    /// Interface information.
+    interface_info: HashMap<String, ast::InterfaceDefinition>,
+
     /// Type of expression.
     type_of_expr: HashMap<ast::Expression, types::Type>,
 }
@@ -46,6 +49,7 @@ impl SemanticChecker {
     pub fn new() -> Self {
         Self {
             struct_type_info: HashMap::new(),
+            interface_info: HashMap::new(),
             type_of_expr: HashMap::new(),
         }
     }
