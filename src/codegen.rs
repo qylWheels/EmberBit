@@ -281,8 +281,26 @@ impl<'a> CodeGenerator<'a> {
             }
             ast::Expression::FieldAccess(ast::FieldAccessExpression { base, field }) => {
                 let base_tokens = self.generate_expression(base);
-                quote! {
-                    $base_tokens.$(&field.name)
+                let expr_type = self.semantic_checker.get_type_of_expression(expr).unwrap();
+                match expr_type {
+                    types::Type::Method(_) => {
+                        let struct_name = match self
+                            .semantic_checker
+                            .get_type_of_expression(&**base)
+                            .unwrap()
+                        {
+                            types::Type::Trivial(s) => s.name.clone(),
+                            _ => unreachable!(),
+                        };
+                        quote! {
+                            $(self.generate_struct_method_name("", &struct_name, &field.name))
+                        }
+                    }
+                    _ => {
+                        quote! {
+                            $base_tokens.$(&field.name)
+                        }
+                    }
                 }
             }
             ast::Expression::PointerFieldAccess(ast::PointerFieldAccessExpression {
