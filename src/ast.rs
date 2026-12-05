@@ -4,6 +4,7 @@ use crate::types::*;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Module {
+    // TODO: Add module name field.
     pub top_definitions: Vec<TopDefinition>,
 }
 
