@@ -402,7 +402,12 @@ impl<'a> CodeGenerator<'a> {
                             .get_type_of_expression(&**base)
                             .unwrap()
                         {
-                            types::Type::Trivial(s) => s.name.clone(),
+                            types::Type::ImmutablePointer(ty) | types::Type::MutablePointer(ty) => {
+                                match &**ty {
+                                    types::Type::Trivial(s) => s.name.clone(),
+                                    _ => unreachable!(),
+                                }
+                            }
                             _ => unreachable!(),
                         };
                         quote! {
