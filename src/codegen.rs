@@ -135,7 +135,22 @@ impl<'a> CodeGenerator<'a> {
                 }
             })
             .collect::<Vec<_>>();
+        let static_method_tokens = struct_def
+            .static_methods
+            .iter()
+            .map(|static_method| {
+                let static_method_name = static_method.name.clone();
+                let new_ast = ast::FunctionDefinition {
+                    name: self.generate_struct_method_name("", &name, &static_method_name),
+                    params: static_method.params.clone(),
+                    return_type: static_method.return_type.clone(),
+                    body: static_method.body.clone(),
+                };
+                self.generate_function(&new_ast)
+            })
+            .collect::<Vec<_>>();
         quote! {
+            $(for static_method in static_method_tokens join($['\n']) => $static_method)
             struct $name {
                 $(for field in fields_tokens join($['\r']) => $field)
             };$['\n']
@@ -327,7 +342,7 @@ impl<'a> CodeGenerator<'a> {
                             _ => unreachable!(),
                         };
                         quote! {
-                            $(self.generate_struct_method_name("", &struct_name, &field.name))
+                            $(self.generate_struct_method_name_token("", &struct_name, &field.name))
                         }
                     }
                     _ => {
@@ -354,7 +369,7 @@ impl<'a> CodeGenerator<'a> {
                             _ => unreachable!(),
                         };
                         quote! {
-                            $(self.generate_struct_method_name("", &struct_name, &field.name))
+                            $(self.generate_struct_method_name_token("", &struct_name, &field.name))
                         }
                     }
                     _ => {
@@ -369,7 +384,7 @@ impl<'a> CodeGenerator<'a> {
                 method_name,
             }) => {
                 quote! {
-                    $(self.generate_struct_method_name("", &struct_name.name, &method_name.name))
+                    $(self.generate_struct_method_name_token("", &struct_name.name, &method_name.name))
                 }
             }
             ast::Expression::AddressOfMutable(expr) | ast::Expression::AddressOfImmutable(expr) => {
