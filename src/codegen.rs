@@ -104,19 +104,7 @@ impl<'a> CodeGenerator<'a> {
                     }
                 }
                 ast::TopDefinition::Function(f) => {
-                    let return_type_tokens = self.generate_type(&f.return_type);
-                    let name = f.name.clone();
-                    let params_tokens = f
-                        .params
-                        .iter()
-                        .map(|(id, ty)| {
-                            let ty_tokens = self.generate_type(ty);
-                            quote! {
-                                $ty_tokens $id
-                            }
-                        })
-                        .collect::<Vec<_>>();
-                    quote! {$return_type_tokens $name($(for param in params_tokens join(, ) => $param));$['\r']}
+                    self.generate_function_declaration_tokens(f)
                 }
                 _ => quote! {},
             })
