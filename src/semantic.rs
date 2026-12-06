@@ -1109,8 +1109,12 @@ impl SemanticChecker {
                     .iter()
                     .any(|(name, _)| name == &field.name);
                 let method_exists = struct_def.methods.iter().any(|f| f.name == field.name);
-                let ty = match (field_exists, method_exists) {
-                    (true, false) => {
+                let interface_method_exists = struct_def
+                    .interfaces
+                    .iter()
+                    .any(|interface| interface.1.iter().any(|f| f.name == field.name));
+                let ty = match (field_exists, method_exists, interface_method_exists) {
+                    (true, false, false) => {
                         // Get field definition.
                         let (_field_name, field_type) = &struct_def
                             .fields
@@ -1121,7 +1125,7 @@ impl SemanticChecker {
                         // Get field type.
                         field_type.clone()
                     }
-                    (false, true) => {
+                    (false, true, false) => {
                         // Get method definition.
                         let method = struct_def
                             .methods
@@ -1131,6 +1135,24 @@ impl SemanticChecker {
 
                         // Get method type.
                         types::Type::Method(self.get_type_of_function(method)?)
+                    }
+                    (false, false, true) => {
+                        // Get interface method definition.
+                        let interface_methods = struct_def
+                            .interfaces
+                            .iter()
+                            .find(|interface| {
+                                interface.1.iter().find(|f| f.name == field.name).is_some()
+                            })
+                            .unwrap();
+                        let interface_method = interface_methods
+                            .1
+                            .iter()
+                            .find(|f| f.name == field.name)
+                            .unwrap();
+
+                        // Get interface method type.
+                        types::Type::Method(self.get_type_of_function(interface_method)?)
                     }
                     _ => {
                         return Err(SemanticError::UnboundedIdentifier(format!(
