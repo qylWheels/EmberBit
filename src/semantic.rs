@@ -224,8 +224,8 @@ impl SemanticChecker {
 
         // Check interface methods.
         for (interface_name, method_impls) in &struct_def.interfaces {
-            // Check if all interface methods are implemented.
-            let should_implements = self
+            // Check if all interface methods are implemented correctly and no extra methods.
+            let sigs = self
                 .interface_info
                 .get(interface_name)
                 .ok_or(SemanticError::UnknownType(format!(
@@ -234,19 +234,25 @@ impl SemanticChecker {
                 )))?
                 .method_sigs
                 .iter()
-                .map(|method| method.name.clone())
-                .collect::<Vec<_>>();
-            let actual_implements = method_impls
+                .map(|sig| sig.clone())
+                .collect::<HashSet<_>>();
+            let impls = method_impls
                 .iter()
-                .map(|method| method.name.clone())
-                .collect::<Vec<_>>();
-            if should_implements != actual_implements {
+                .map(|func| ast::FunctionSignature {
+                    name: func.name.clone(),
+                    params: func.params.clone(),
+                    return_type: func.return_type.clone(),
+                })
+                .collect::<HashSet<_>>();
+            if sigs != impls {
                 return Err(SemanticError::InterfaceMethodNotAllImplemented(format!(
                     "Struct {} must implement all methods in interface {}.",
                     struct_def.name.clone(),
                     interface_name.clone()
                 )));
             }
+
+            // Check methods.
         }
 
         Ok(())
