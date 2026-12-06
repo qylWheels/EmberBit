@@ -225,17 +225,53 @@ impl SemanticChecker {
         // Check interface methods.
         for (interface_name, method_impls) in &struct_def.interfaces {
             // Check if all interface methods are implemented correctly and no extra methods.
-            let sigs = self
-                .interface_info
-                .get(interface_name)
-                .ok_or(SemanticError::UnknownType(format!(
-                    "Interface {} is not defined.",
-                    interface_name.clone()
-                )))?
-                .method_sigs
-                .iter()
-                .map(|sig| sig.clone())
-                .collect::<HashSet<_>>();
+            let sigs =
+                self.interface_info
+                    .get(interface_name)
+                    .ok_or(SemanticError::UnknownType(format!(
+                        "Interface {} is not defined.",
+                        interface_name.clone()
+                    )))?
+                    .method_sigs
+                    .iter()
+                    .map(|sig| ast::FunctionSignature {
+                        name: sig.name.clone(),
+                        params: sig
+                            .params
+                            .iter()
+                            .map(|(name, ty)| match ty {
+                                types::Type::ImmutablePointer(ty) => match &**ty {
+                                    types::Type::Trivial(types::TrivialType {
+                                        name: type_name,
+                                    }) if type_name == "Self" => (
+                                        name.clone(),
+                                        types::Type::ImmutablePointer(Box::new(
+                                            types::Type::Trivial(types::TrivialType {
+                                                name: struct_def.name.clone(),
+                                            }),
+                                        )),
+                                    ),
+                                    _ => (name.clone(), (**ty).clone()),
+                                },
+                                types::Type::MutablePointer(ty) => match &**ty {
+                                    types::Type::Trivial(types::TrivialType {
+                                        name: type_name,
+                                    }) if type_name == "Self" => (
+                                        name.clone(),
+                                        types::Type::MutablePointer(Box::new(
+                                            types::Type::Trivial(types::TrivialType {
+                                                name: struct_def.name.clone(),
+                                            }),
+                                        )),
+                                    ),
+                                    _ => (name.clone(), (**ty).clone()),
+                                },
+                                _ => (name.clone(), ty.clone()),
+                            })
+                            .collect(),
+                        return_type: sig.return_type.clone(),
+                    })
+                    .collect::<HashSet<_>>();
             let impls = method_impls
                 .iter()
                 .map(|func| ast::FunctionSignature {
