@@ -211,6 +211,14 @@ impl SemanticChecker {
             }
             names.insert(method.name.clone());
         }
+        for (_, method_impls) in &struct_def.interfaces {
+            for method_impl in method_impls {
+                if names.contains(&method_impl.name) {
+                    return Err(SemanticError::DuplicateField(method_impl.name.clone()));
+                }
+                names.insert(method_impl.name.clone());
+            }
+        }
 
         // Check static methods.
         for static_method in &struct_def.static_methods {
