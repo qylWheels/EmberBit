@@ -36,7 +36,16 @@ struct Line {
     interfaces {
         ILength {
             func len(self: *const Line) i32 {
-                return 0;
+                const x1 = self->start.x;
+                const y1 = self->start.y;
+                const z1 = self->start.z;
+                const x2 = self->end.x;
+                const y2 = self->end.y;
+                const z2 = self->end.z;
+                const delta_x = x1 - x2;
+                const delta_y = y1 - y2;
+                const delta_z = z1 - z2;
+                return delta_x * delta_x + delta_y * delta_y + delta_z * delta_z;
             }
         }
     }
@@ -55,5 +64,5 @@ func fibonacci(n: i32) i32 {
 func main() i32 {
     const l = Line::new(Point { x: 1, y: 2, z: 3 }, Point { x: 3, y: 4, z: 5 });
 
-    return (&const l)->length();
+    return (&const l)->len();
 }
