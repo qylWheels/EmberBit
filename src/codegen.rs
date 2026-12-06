@@ -140,7 +140,7 @@ impl<'a> CodeGenerator<'a> {
                     }).collect::<Vec<_>>();
                     let interface_method_forward_decl_tokens = s.interfaces.iter().map(|interface| {
                         interface.1.iter().map(|interface_method| {
-                            let interface_method_name_in_c = self.generate_struct_interface_method_name(module_name, &s.name, &interface.0, &interface_method.name);
+                            let interface_method_name_in_c = self.generate_struct_method_name(module_name, &s.name, &interface_method.name);
                             let new_ast = ast::FunctionDefinition {
                                 name: interface_method_name_in_c,
                                 params: interface_method.params.clone(),
@@ -229,13 +229,11 @@ impl<'a> CodeGenerator<'a> {
                     .1
                     .iter()
                     .map(|interface_method| {
-                        let interface_method_name_in_c = self
-                            .generate_struct_interface_method_name(
-                                module_name,
-                                &name,
-                                &interface.0,
-                                &interface_method.name,
-                            );
+                        let interface_method_name_in_c = self.generate_struct_method_name(
+                            module_name,
+                            &name,
+                            &interface_method.name,
+                        );
                         let new_ast = ast::FunctionDefinition {
                             name: interface_method_name_in_c,
                             params: interface_method.params.clone(),
