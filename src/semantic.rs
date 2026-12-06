@@ -253,6 +253,9 @@ impl SemanticChecker {
             }
 
             // Check methods.
+            for method in &struct_def.methods {
+                self.check_method(method, ctx, &struct_def.name)?;
+            }
         }
 
         Ok(())
