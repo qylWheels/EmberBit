@@ -70,29 +70,6 @@ impl<'a> CodeGenerator<'a> {
         quote! { $(self.generate_struct_method_name(module_name, struct_name, method_name)) }
     }
 
-    fn generate_struct_interface_method_name(
-        &self,
-        module_name: &str,
-        struct_name: &str,
-        interface_name: &str,
-        method_name: &str,
-    ) -> String {
-        format!(
-            "_{}_{}_{}_{}",
-            module_name, struct_name, interface_name, method_name
-        )
-    }
-
-    fn generate_struct_interface_method_name_token(
-        &self,
-        module_name: &str,
-        struct_name: &str,
-        interface_name: &str,
-        method_name: &str,
-    ) -> c::Tokens {
-        quote! { $(self.generate_struct_interface_method_name(module_name, struct_name, interface_name, method_name)) }
-    }
-
     fn generate_function_declaration_tokens(&self, func: &ast::FunctionDefinition) -> c::Tokens {
         let return_type_tokens = self.generate_type(&func.return_type);
         let name = func.name.clone();
