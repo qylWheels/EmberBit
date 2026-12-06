@@ -138,9 +138,22 @@ impl<'a> CodeGenerator<'a> {
                         };
                         self.generate_function_declaration_tokens(&new_ast)
                     }).collect::<Vec<_>>();
+                    let interface_method_forward_decl_tokens = s.interfaces.iter().map(|interface| {
+                        interface.1.iter().map(|interface_method| {
+                            let interface_method_name_in_c = self.generate_struct_interface_method_name(module_name, &s.name, &interface.0, &interface_method.name);
+                            let new_ast = ast::FunctionDefinition {
+                                name: interface_method_name_in_c,
+                                params: interface_method.params.clone(),
+                                return_type: interface_method.return_type.clone(),
+                                body: interface_method.body.clone(),
+                            };
+                            self.generate_function_declaration_tokens(&new_ast)
+                        }).collect::<Vec<_>>()
+                    }).collect::<Vec<_>>();
                     quote! {
                         $(for static_method in static_method_forward_decl_tokens join(;$['\n']) => $static_method)
                         $(for method in method_forward_decl_tokens join(;$['\n']) => $method)
+                        $(for interface_method in interface_method_forward_decl_tokens.iter().flatten() join(;$['\n']) => $interface_method)
                         struct $(s.name.clone());$['\r']
                     }
                 }
