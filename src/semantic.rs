@@ -1083,7 +1083,7 @@ impl SemanticChecker {
                             .and_modify(|set| {
                                 set.insert(instantiated_ft_type.clone());
                             })
-                            .or_insert(HashSet::new());
+                            .or_insert(HashSet::from([instantiated_ft_type.clone()]));
 
                         // if any type variable is in return type, rewrite it to exact type.
                         let ty = instantiated_return_type.clone();
