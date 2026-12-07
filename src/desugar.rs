@@ -2,6 +2,7 @@
 //!
 //! Desugar list:
 //! - Function templates -> Function definitions
+//! - Static methods, interface methods in struct -> plain methods.
 
 use crate::ast;
 use crate::ast::*;
