@@ -43,3 +43,8 @@ pub struct FunctionType {
     pub params: Vec<Type>,
     pub return_type: Box<Type>,
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct TypeVariable {
+    pub name: String,
+}
