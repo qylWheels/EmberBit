@@ -81,6 +81,13 @@ impl SemanticChecker {
         })
     }
 
+    pub fn get_instantiated_func_template(
+        &self,
+        ft_name: &str,
+    ) -> Option<&HashSet<types::FunctionType>> {
+        self.instantiated_func_templates.get(ft_name)
+    }
+
     pub fn type_annotation_to_type(&self, type_annotation: &types::Type) -> Result<types::Type> {
         Ok(type_annotation.clone())
     }
