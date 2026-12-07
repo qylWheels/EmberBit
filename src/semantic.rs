@@ -198,6 +198,13 @@ impl SemanticChecker {
                         None,
                     )?;
                 }
+                ast::TopDefinition::FunctionTemplate(ft) => {
+                    self.check_function_template(
+                        ft,
+                        ctx_tree.root_mut().append(HashMap::new()).as_ref(),
+                        None,
+                    )?;
+                }
             }
         }
         Ok(())
@@ -458,6 +465,20 @@ impl SemanticChecker {
         };
 
         Ok(ty)
+    }
+
+    fn check_function_template(
+        &mut self,
+        ast: &ast::FunctionTemplateDefinition,
+        ctx: NodeRef<HashMap<String, IdentifierProperties>>,
+        curr_struct_scope: Option<&str>,
+    ) -> Result<types::FunctionTemplateType> {
+        let func_type = self.check_function(&ast.def, ctx, curr_struct_scope)?;
+        Ok(types::FunctionTemplateType {
+            type_variables: ast.type_variables.clone(),
+            params: func_type.params,
+            return_type: func_type.return_type,
+        })
     }
 
     pub fn check_statement(
