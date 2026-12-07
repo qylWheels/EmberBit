@@ -128,6 +128,13 @@ impl<'a> Desugarer<'a> {
         }
     }
 
+    pub fn desugar_function_template(
+        &self,
+        ft: &FunctionTemplateDefinition,
+    ) -> FunctionTemplateDefinition {
+        unimplemented!()
+    }
+
     pub fn desugar_statement(&self, stmt: &Statement) -> Statement {
         match stmt {
             Statement::ConstDef(ConstDefStatement { name, ty, expr }) => {
