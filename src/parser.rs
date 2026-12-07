@@ -339,6 +339,21 @@ fn parse_type<'a>(input: &mut &'a str) -> Result<types::Type> {
     .parse_next(input)
 }
 
+fn parse_type_variables<'a>(input: &mut &'a str) -> Result<Vec<types::TypeVariable>> {
+    (
+        "<",
+        ws!(separated(0.., ws!(parse_available_name), ',')),
+        ">",
+    )
+        .map(|(_, type_vars, _): (_, Vec<String>, _)| {
+            type_vars
+                .into_iter()
+                .map(|id| types::TypeVariable { name: id })
+                .collect()
+        })
+        .parse_next(input)
+}
+
 fn parse_expression<'a>(input: &mut &'a str) -> Result<ast::Expression> {
     let prefix_parser = alt((
         "&const".map(|_| {
