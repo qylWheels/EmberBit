@@ -24,11 +24,13 @@ pub fn parse_module<'a>(input: &mut &'a str) -> Result<ast::Module> {
         Struct(ast::StructDefinition),
         Function(ast::FunctionDefinition),
         Interface(ast::InterfaceDefinition),
+        FunctionTemplate(ast::FunctionTemplateDefinition),
     }
 
     repeat(
         0..,
         ws!(alt((
+            parse_function_template.map(TopDefinition::FunctionTemplate),
             parse_function.map(TopDefinition::Function),
             parse_struct_definition.map(TopDefinition::Struct),
             parse_interface_definition.map(TopDefinition::Interface),
@@ -38,6 +40,9 @@ pub fn parse_module<'a>(input: &mut &'a str) -> Result<ast::Module> {
         let topdefs = topdefs
             .iter()
             .map(|topdef| match topdef {
+                TopDefinition::FunctionTemplate(ft) => {
+                    ast::TopDefinition::FunctionTemplate(ft.clone())
+                }
                 TopDefinition::Function(f) => ast::TopDefinition::Function(f.clone()),
                 TopDefinition::Struct(s) => ast::TopDefinition::Struct(s.clone()),
                 TopDefinition::Interface(i) => ast::TopDefinition::Interface(i.clone()),
@@ -189,6 +194,40 @@ fn parse_function<'a>(input: &mut &'a str) -> Result<ast::FunctionDefinition> {
         );
 
     alt((parse_function_def,)).parse_next(input)
+}
+
+fn parse_function_template<'a>(input: &mut &'a str) -> Result<ast::FunctionTemplateDefinition> {
+    let parse_function_template_def = (
+        ("func", space1),
+        ws!(parse_available_name),
+        ws!(parse_type_variables),
+        '(',
+        ws!(separated(0.., ws!(parse_id_and_type), ',')).map(|args: Vec<(String, types::Type)>| {
+            args.iter()
+                .map(|(id, ty)| (id.clone(), ty.clone()))
+                .collect::<Vec<_>>()
+        }),
+        ')',
+        (space1, ws!(parse_type)),
+        '{',
+        ws!(repeat(0.., ws!(parse_statement))),
+        '}',
+    )
+        .map(
+            |((_, _), id, type_variables, _, params, _, (_, ret_ty), _, body, _)| {
+                ast::FunctionTemplateDefinition {
+                    type_variables,
+                    def: ast::FunctionDefinition {
+                        name: id.clone(),
+                        params,
+                        return_type: ret_ty,
+                        body,
+                    },
+                }
+            },
+        );
+
+    alt((parse_function_template_def,)).parse_next(input)
 }
 
 fn parse_statement<'a>(input: &mut &'a str) -> Result<ast::Statement> {
