@@ -167,7 +167,6 @@ fn parse_function<'a>(input: &mut &'a str) -> Result<ast::FunctionDefinition> {
     let parse_function_def = (
         ("func", space1),
         ws!(parse_available_name),
-        ws!(opt(parse_type_variables)),
         '(',
         ws!(separated(0.., ws!(parse_id_and_type), ',')).map(|args: Vec<(String, types::Type)>| {
             args.iter()
@@ -181,14 +180,11 @@ fn parse_function<'a>(input: &mut &'a str) -> Result<ast::FunctionDefinition> {
         '}',
     )
         .map(
-            |((_, _), id, type_variables_opt, _, params, _, (_, ret_ty), _, body, _)| {
-                ast::FunctionDefinition {
-                    name: id.clone(),
-                    type_variables: type_variables_opt.unwrap_or(vec![]),
-                    params,
-                    return_type: ret_ty,
-                    body,
-                }
+            |((_, _), id, _, params, _, (_, ret_ty), _, body, _)| ast::FunctionDefinition {
+                name: id.clone(),
+                params,
+                return_type: ret_ty,
+                body,
             },
         );
 
