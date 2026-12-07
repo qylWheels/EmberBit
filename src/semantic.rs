@@ -136,6 +136,28 @@ impl SemanticChecker {
                         },
                     );
                 }
+                ast::TopDefinition::FunctionTemplate(ft) => {
+                    let annotated_param_types = ft
+                        .def
+                        .params
+                        .iter()
+                        .map(|(_, ty)| ty.clone())
+                        .collect::<Vec<_>>();
+                    let annotated_return_type = ft.def.return_type.clone();
+                    let func_template_type =
+                        types::Type::FunctionTemplate(types::FunctionTemplateType {
+                            type_variables: ft.type_variables.clone(),
+                            params: annotated_param_types,
+                            return_type: Box::new(annotated_return_type.clone()),
+                        });
+                    ctx_tree.root_mut().value().insert(
+                        ft.def.name.clone(),
+                        IdentifierProperties {
+                            ty: func_template_type.clone(),
+                            variable: false,
+                        },
+                    );
+                }
             }
         }
 
