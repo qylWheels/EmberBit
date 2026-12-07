@@ -987,6 +987,13 @@ impl SemanticChecker {
                         ty
                     }
                     types::Type::FunctionTemplate(ft_type) => {
+                        let ft_name = match &**callee {
+                            ast::Expression::Identifier(ast::Identifier { name }) => name.clone(),
+                            _ => unreachable!(
+                                "Function template must be called exactly by identifier"
+                            ),
+                        };
+
                         // Check if the number of arguments matches the number of parameters.
                         let expected_arg_count = ft_type.params.len();
                         let given_arg_count = arg_types.len();
@@ -1025,12 +1032,38 @@ impl SemanticChecker {
                             }
                         }
 
-                        // if any type variable is in return type, rewrite it to exact type.
-                        let ty = types::rewrite_type_variables(
+                        // Instantiate the function template.
+                        let instantiated_param_types = ft_type
+                            .params
+                            .iter()
+                            .map(|ty| {
+                                types::rewrite_type_variables(
+                                    &ft_type.type_variables.iter().map(|v| v.clone()).collect(),
+                                    &type_var_to_ty,
+                                    ty,
+                                )
+                            })
+                            .collect::<Vec<_>>();
+                        let instantiated_return_type = types::rewrite_type_variables(
                             &ft_type.type_variables.iter().map(|v| v.clone()).collect(),
                             &type_var_to_ty,
                             &ft_type.return_type,
                         );
+                        let instantiated_ft_type = types::FunctionType {
+                            params: instantiated_param_types,
+                            return_type: Box::new(instantiated_return_type.clone()),
+                        };
+
+                        // Add instantiated function template to the map.
+                        self.instantiated_func_templates
+                            .entry(ft_name.clone())
+                            .and_modify(|set| {
+                                set.insert(instantiated_ft_type.clone());
+                            })
+                            .or_insert(HashSet::new());
+
+                        // if any type variable is in return type, rewrite it to exact type.
+                        let ty = instantiated_return_type.clone();
                         ty
                     }
                     types::Type::Method(method_type) => {
