@@ -45,6 +45,13 @@ pub struct FunctionType {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct FunctionTemplateType {
+    pub type_variables: Vec<TypeVariable>,
+    pub params: Vec<Type>,
+    pub return_type: Box<Type>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TypeVariable {
     pub name: String,
 }
