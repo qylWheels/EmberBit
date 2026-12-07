@@ -27,6 +27,10 @@ impl<'a> Desugarer<'a> {
                 TopDefinition::Import(i) => TopDefinition::Import(self.desugar_import(i)),
                 TopDefinition::Struct(s) => TopDefinition::Struct(self.desugar_struct_def(s)),
                 TopDefinition::Function(f) => TopDefinition::Function(self.desugar_function(f)),
+                TopDefinition::Interface(i) => TopDefinition::Interface(i.clone()),
+                TopDefinition::FunctionTemplate(ft) => {
+                    TopDefinition::FunctionTemplate(self.desugar_function_template(ft))
+                }
             };
             desugared_module.top_definitions.push(desugared_def);
         }
