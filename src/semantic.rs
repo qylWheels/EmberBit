@@ -1022,55 +1022,7 @@ impl SemanticChecker {
                         }
 
                         // if any type variable is in return type, rewrite it to exact type.
-                        fn rewrite_type_variables(
-                            ty_vars: &HashSet<types::TypeVariable>,
-                            type_var_to_ty: &HashMap<types::TypeVariable, types::Type>,
-                            ty: &types::Type,
-                        ) -> types::Type {
-                            match ty {
-                                types::Type::Trivial(types::TrivialType { name })
-                                    if ty_vars
-                                        .contains(&types::TypeVariable { name: name.clone() }) =>
-                                {
-                                    type_var_to_ty
-                                        .get(&types::TypeVariable { name: name.clone() })
-                                        .unwrap()
-                                        .clone()
-                                }
-                                types::Type::ImmutablePointer(pointee_ty) => {
-                                    types::Type::ImmutablePointer(Box::new(rewrite_type_variables(
-                                        ty_vars,
-                                        type_var_to_ty,
-                                        pointee_ty.as_ref(),
-                                    )))
-                                }
-                                types::Type::MutablePointer(pointee_ty) => {
-                                    types::Type::MutablePointer(Box::new(rewrite_type_variables(
-                                        ty_vars,
-                                        type_var_to_ty,
-                                        pointee_ty.as_ref(),
-                                    )))
-                                }
-                                types::Type::Function(f) => {
-                                    let arg_actual_types = f
-                                        .params
-                                        .iter()
-                                        .map(|p| rewrite_type_variables(ty_vars, type_var_to_ty, p))
-                                        .collect::<Vec<_>>();
-                                    let ret_actual_type = rewrite_type_variables(
-                                        ty_vars,
-                                        type_var_to_ty,
-                                        &f.return_type,
-                                    );
-                                    types::Type::Function(types::FunctionType {
-                                        params: arg_actual_types,
-                                        return_type: Box::new(ret_actual_type),
-                                    })
-                                }
-                                _ => ty.clone(),
-                            }
-                        }
-                        let ty = rewrite_type_variables(
+                        let ty = types::rewrite_type_variables(
                             &ft_type.type_variables.iter().map(|v| v.clone()).collect(),
                             &type_var_to_ty,
                             &ft_type.return_type,
