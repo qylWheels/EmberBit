@@ -13,6 +13,7 @@ pub enum Type {
     Slice(SliceType),
     Tuple(TupleType),
     Function(FunctionType),
+    FunctionTemplate(FunctionTemplateType),
     Method(FunctionType),
     StaticMethod(FunctionType),
 }
