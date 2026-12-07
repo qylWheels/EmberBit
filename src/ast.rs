@@ -14,6 +14,7 @@ pub enum TopDefinition {
     Struct(StructDefinition),
     Interface(InterfaceDefinition),
     Function(FunctionDefinition),
+    FunctionTemplate(FunctionTemplateDefinition),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
