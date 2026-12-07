@@ -45,6 +45,9 @@ pub struct SemanticChecker {
 
     /// Type of expression.
     type_of_expr: HashMap<ast::Expression, types::Type>,
+
+    /// Log instantiated function templates.
+    instantiated_func_templates: HashMap<String, HashSet<types::FunctionType>>,
 }
 
 impl SemanticChecker {
@@ -53,6 +56,7 @@ impl SemanticChecker {
             struct_type_info: HashMap::new(),
             interface_info: HashMap::new(),
             type_of_expr: HashMap::new(),
+            instantiated_func_templates: HashMap::new(),
         }
     }
 
