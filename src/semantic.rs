@@ -495,6 +495,14 @@ impl SemanticChecker {
         match ast {
             ast::Statement::ConstDef(ast::ConstDefStatement { name, ty, expr }) => {
                 let expr_type = self.check_expression(expr, ctx, curr_struct_scope)?;
+
+                // It is forbidden to assign function template to constant.
+                if matches!(expr_type, types::Type::FunctionTemplate(_)) {
+                    return Err(SemanticError::IncompatibleType(format!(
+                        "Function template cannot be assigned to constant",
+                    )));
+                }
+
                 if let Some(ty) = ty {
                     let annotation = self.type_annotation_to_type(ty)?;
                     if annotation != expr_type {
@@ -526,6 +534,14 @@ impl SemanticChecker {
                 }
 
                 let expr_type = self.check_expression(expr, ctx, curr_struct_scope)?;
+
+                // It is forbidden to assign function template to variable.
+                if matches!(expr_type, types::Type::FunctionTemplate(_)) {
+                    return Err(SemanticError::IncompatibleType(format!(
+                        "Function template cannot be assigned to variable",
+                    )));
+                }
+
                 if let Some(ty) = ty {
                     let annotation = self.type_annotation_to_type(ty)?;
                     if annotation != expr_type {
