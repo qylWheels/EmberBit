@@ -1,3 +1,8 @@
+//! Desugarer is used to desugar the AST.
+//!
+//! Desugar list:
+//! - Function templates -> Function definitions
+
 use crate::ast;
 use crate::ast::*;
 use crate::semantic;
