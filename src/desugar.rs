@@ -27,7 +27,7 @@ impl<'a> Desugarer<'a> {
                 TopDefinition::Import(i) => TopDefinition::Import(self.desugar_import(i)),
                 TopDefinition::Struct(s) => TopDefinition::Struct(self.desugar_struct_def(s)),
                 TopDefinition::Function(f) => TopDefinition::Function(self.desugar_function(f)),
-                TopDefinition::Interface(i) => TopDefinition::Interface(i.clone()),
+                TopDefinition::Interface(i) => TopDefinition::Interface(self.desugar_interface(i)),
                 TopDefinition::FunctionTemplate(ft) => {
                     TopDefinition::FunctionTemplate(self.desugar_function_template(ft))
                 }
@@ -54,6 +54,10 @@ impl<'a> Desugarer<'a> {
             return_type: func.return_type.clone(),
             body: desugared_stmts,
         }
+    }
+
+    pub fn desugar_interface(&self, interface: &InterfaceDefinition) -> InterfaceDefinition {
+        interface.clone()
     }
 
     pub fn desugar_struct_def(&self, struct_def: &StructDefinition) -> StructDefinition {
