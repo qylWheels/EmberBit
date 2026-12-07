@@ -180,6 +180,7 @@ pub struct IndexExpression {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CallExpression {
     pub callee: Box<Expression>,
+    pub type_constraints: Vec<Type>,
     pub args: Vec<Expression>,
 }
 
