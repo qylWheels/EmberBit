@@ -2,7 +2,6 @@
 //!
 //! Desugar list:
 //! - Function templates -> Function definitions
-//! - Static methods, interface methods in struct -> plain methods.
 
 use crate::ast;
 use crate::ast::*;
@@ -62,75 +61,7 @@ impl<'a> Desugarer<'a> {
     }
 
     pub fn desugar_struct_def(&self, struct_def: &StructDefinition) -> StructDefinition {
-        let target_type = types::Type::Trivial(types::TrivialType {
-            name: struct_def.name.clone(),
-        });
-
-        // Desugar fields.
-        let desugared_fields = struct_def
-            .fields
-            .iter()
-            .map(|(visibility, name, ty)| match ty {
-                types::Type::Trivial(types::TrivialType { name: type_name })
-                    if type_name == "Self" =>
-                {
-                    (*visibility, name.clone(), target_type.clone())
-                }
-                _ => (*visibility, name.clone(), ty.clone()),
-            })
-            .collect::<Vec<_>>();
-
-        // Desugar methods.
-        let desugared_methods = struct_def
-            .methods
-            .iter()
-            .map(|(visibility, method)| {
-                // Desugar method parameters.
-                let desugared_params = method
-                    .params
-                    .iter()
-                    .map(|(mutability, name, ty)| match ty {
-                        types::Type::Trivial(types::TrivialType { name: type_name })
-                            if type_name == "Self" =>
-                        {
-                            (*mutability, name.clone(), target_type.clone())
-                        }
-                        _ => (*mutability, name.clone(), ty.clone()),
-                    })
-                    .collect::<Vec<_>>();
-
-                // Desugar method return type.
-                let desugared_return_type = match &method.return_type {
-                    types::Type::Trivial(types::TrivialType { name }) if name == "Self" => {
-                        target_type.clone()
-                    }
-                    _ => method.return_type.clone(),
-                };
-
-                // Desugar statements.
-                let desugared_body = method
-                    .body
-                    .iter()
-                    .map(|stmt| self.desugar_statement(stmt))
-                    .collect::<Vec<_>>();
-
-                (
-                    visibility.clone(),
-                    FunctionDefinition {
-                        name: method.name.clone(),
-                        params: desugared_params,
-                        return_type: desugared_return_type,
-                        body: desugared_body,
-                    },
-                )
-            })
-            .collect::<Vec<_>>();
-
-        StructDefinition {
-            name: struct_def.name.clone(),
-            fields: desugared_fields,
-            methods: desugared_methods,
-        }
+        struct_def.clone()
     }
 
     pub fn desugar_function_template(
