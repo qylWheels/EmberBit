@@ -52,7 +52,6 @@ pub struct InterfaceDefinition {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct FunctionDefinition {
     pub name: String,
-    pub type_variables: Vec<TypeVariable>,
     pub params: Vec<(String, Type)>,
     pub return_type: Type,
     pub body: Vec<Statement>,
