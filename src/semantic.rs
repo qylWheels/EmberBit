@@ -943,6 +943,7 @@ impl SemanticChecker {
             ast::Expression::Call(ast::CallExpression { callee, args }) => {
                 let callee_type = self.check_expression(callee, ctx, curr_struct_scope)?;
                 if !matches!(&callee_type, types::Type::Function(_))
+                    && !matches!(&callee_type, types::Type::FunctionTemplate(_))
                     && !matches!(&callee_type, types::Type::Method(_))
                     && !matches!(&callee_type, types::Type::StaticMethod(_))
                 {
@@ -979,6 +980,101 @@ impl SemanticChecker {
                         }
 
                         let ty = *(func_type.return_type.clone());
+                        ty
+                    }
+                    types::Type::FunctionTemplate(ft_type) => {
+                        // Check if the number of arguments matches the number of parameters.
+                        let expected_arg_count = ft_type.params.len();
+                        let given_arg_count = arg_types.len();
+                        if given_arg_count != expected_arg_count {
+                            return Err(SemanticError::IncompatibleType(format!(
+                                "Function has {} parameters, but {} arguments are given",
+                                expected_arg_count, given_arg_count
+                            )));
+                        }
+
+                        // A map to map type variables to actual types.
+                        let mut type_var_to_ty = HashMap::new();
+
+                        // Check if the args types match.
+                        for (param_ty, arg_ty) in ft_type.params.iter().zip(&arg_types) {
+                            match param_ty {
+                                types::Type::Trivial(types::TrivialType { name })
+                                    if ft_type
+                                        .type_variables
+                                        .contains(&types::TypeVariable { name: name.clone() }) =>
+                                {
+                                    type_var_to_ty.insert(
+                                        types::TypeVariable { name: name.clone() },
+                                        arg_ty.clone(),
+                                    );
+                                    // TODO: Add generic bound check.
+                                }
+                                _ => {
+                                    if param_ty != arg_ty {
+                                        return Err(SemanticError::IncompatibleType(format!(
+                                            "Function template has incompatible parameter types: {:?}(declared) vs {:?}(given)",
+                                            &ft_type.params, &arg_types
+                                        )));
+                                    }
+                                }
+                            }
+                        }
+
+                        // if any type variable is in return type, rewrite it to exact type.
+                        fn rewrite_type_variables(
+                            ty_vars: &HashSet<types::TypeVariable>,
+                            type_var_to_ty: &HashMap<types::TypeVariable, types::Type>,
+                            ty: &types::Type,
+                        ) -> types::Type {
+                            match ty {
+                                types::Type::Trivial(types::TrivialType { name })
+                                    if ty_vars
+                                        .contains(&types::TypeVariable { name: name.clone() }) =>
+                                {
+                                    type_var_to_ty
+                                        .get(&types::TypeVariable { name: name.clone() })
+                                        .unwrap()
+                                        .clone()
+                                }
+                                types::Type::ImmutablePointer(pointee_ty) => {
+                                    types::Type::ImmutablePointer(Box::new(rewrite_type_variables(
+                                        ty_vars,
+                                        type_var_to_ty,
+                                        pointee_ty.as_ref(),
+                                    )))
+                                }
+                                types::Type::MutablePointer(pointee_ty) => {
+                                    types::Type::MutablePointer(Box::new(rewrite_type_variables(
+                                        ty_vars,
+                                        type_var_to_ty,
+                                        pointee_ty.as_ref(),
+                                    )))
+                                }
+                                types::Type::Function(f) => {
+                                    let arg_actual_types = f
+                                        .params
+                                        .iter()
+                                        .map(|p| rewrite_type_variables(ty_vars, type_var_to_ty, p))
+                                        .collect::<Vec<_>>();
+                                    let ret_actual_type = rewrite_type_variables(
+                                        ty_vars,
+                                        type_var_to_ty,
+                                        &f.return_type,
+                                    );
+                                    types::Type::Function(types::FunctionType {
+                                        params: arg_actual_types,
+                                        return_type: Box::new(ret_actual_type),
+                                    })
+                                }
+                                _ => ty.clone(),
+                            }
+                        }
+                        let ty = rewrite_type_variables(
+                            &ft_type.type_variables.iter().map(|v| v.clone()).collect(),
+                            &type_var_to_ty,
+                            &ft_type.return_type,
+                        );
                         ty
                     }
                     types::Type::Method(method_type) => {
