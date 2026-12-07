@@ -1,6 +1,6 @@
 mod ast;
 mod codegen;
-// mod desugar;
+mod desugar;
 // mod interpret;
 mod parser;
 mod semantic;
