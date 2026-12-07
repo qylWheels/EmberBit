@@ -58,6 +58,12 @@ pub struct FunctionDefinition {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct FunctionTemplateDefinition {
+    pub type_variables: Vec<TypeVariable>,
+    pub def: FunctionDefinition,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Statement {
     ConstDef(ConstDefStatement),
     VarDef(VarDefStatement),
