@@ -68,6 +68,9 @@ func id<T>(x: T) T {
 func main() i32 {
     const l = Line::new(Point { x: 1, y: 2, z: 3 }, Point { x: 3, y: 4, z: 5 });
     const len = (&const l)->len();
+    const x1 = id(3);
+    const x2 = id(&const l);
+    const x3 = id(main);
 
     return id(3);
 }
