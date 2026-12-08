@@ -186,6 +186,18 @@ impl<'a> Desugarer<'a> {
                     field: field.clone(),
                 })
             }
+            Expression::AddressOfImmutable(expr) => {
+                Expression::AddressOfImmutable(Box::new(self.desugar_expression(expr)))
+            }
+            Expression::AddressOfMutable(expr) => {
+                Expression::AddressOfMutable(Box::new(self.desugar_expression(expr)))
+            }
+            Expression::PointerFieldAccess(PointerFieldAccessExpression { base, field }) => {
+                Expression::PointerFieldAccess(PointerFieldAccessExpression {
+                    base: Box::new(self.desugar_expression(base)),
+                    field: field.clone(),
+                })
+            }
             Expression::StaticMethodAccess(StaticMethodAccessExpression {
                 struct_name,
                 method_name,
