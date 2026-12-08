@@ -23,16 +23,24 @@ impl<'a> Desugarer<'a> {
             top_definitions: Vec::new(),
         };
         for def in &module.top_definitions {
-            let desugared_def = match def {
-                TopDefinition::Import(i) => TopDefinition::Import(self.desugar_import(i)),
-                TopDefinition::Struct(s) => TopDefinition::Struct(self.desugar_struct_def(s)),
-                TopDefinition::Function(f) => TopDefinition::Function(self.desugar_function(f)),
-                TopDefinition::Interface(i) => TopDefinition::Interface(self.desugar_interface(i)),
+            let desugared_defs = match def {
+                TopDefinition::Import(i) => vec![TopDefinition::Import(self.desugar_import(i))],
+                TopDefinition::Struct(s) => vec![TopDefinition::Struct(self.desugar_struct_def(s))],
+                TopDefinition::Function(f) => {
+                    vec![TopDefinition::Function(self.desugar_function(f))]
+                }
+                TopDefinition::Interface(i) => {
+                    vec![TopDefinition::Interface(self.desugar_interface(i))]
+                }
                 TopDefinition::FunctionTemplate(ft) => {
-                    TopDefinition::FunctionTemplate(self.desugar_function_template(ft))
+                    let desugared_funcs = self.desugar_function_template(ft);
+                    desugared_funcs
+                        .iter()
+                        .map(|func| TopDefinition::Function(func.clone()))
+                        .collect::<Vec<_>>()
                 }
             };
-            desugared_module.top_definitions.push(desugared_def);
+            desugared_module.top_definitions.extend(desugared_defs);
         }
         desugared_module
     }
