@@ -510,7 +510,7 @@ impl<'a> CodeGenerator<'a> {
                 let ty_tokens = self.generate_type(ty);
                 quote! { $ty_tokens * }
             }
-            _ => quote! {},
+            _ => unimplemented!(),
         }
     }
 }
