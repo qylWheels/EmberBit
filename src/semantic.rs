@@ -483,6 +483,8 @@ impl SemanticChecker {
             return_type: Box::new(annotated_return_type),
         };
 
+        self.used_func_types.insert(ty.clone());
+
         Ok(ty)
     }
 
