@@ -162,29 +162,13 @@ impl<'a> Desugarer<'a> {
                     index: Box::new(self.desugar_expression(index)),
                 })
             }
-            Expression::Call(CallExpression { callee, args }) => {
-                let desugared_callee = self.desugar_expression(callee);
-                let mut desugared_args = args
+            Expression::Call(CallExpression { callee, args }) => Expression::Call(CallExpression {
+                callee: Box::new(self.desugar_expression(callee)),
+                args: args
                     .iter()
                     .map(|arg| self.desugar_expression(arg))
-                    .collect::<Vec<_>>();
-
-                // If the is a method of a struct, the receiver becomes the first argument.
-                match &**callee {
-                    ast::Expression::MethodAccess(ast::MethodAccessExpression {
-                        base,
-                        method_name: _,
-                    }) => {
-                        desugared_args.insert(0, self.desugar_expression(base));
-                    }
-                    _ => {}
-                }
-
-                Expression::Call(CallExpression {
-                    callee: Box::new(desugared_callee),
-                    args: desugared_args,
-                })
-            }
+                    .collect::<Vec<_>>(),
+            }),
             Expression::Struct(StructExpression { name, fields }) => {
                 Expression::Struct(StructExpression {
                     name: name.clone(),
@@ -200,22 +184,6 @@ impl<'a> Desugarer<'a> {
                 Expression::FieldAccess(FieldAccessExpression {
                     base: Box::new(self.desugar_expression(base)),
                     field: field.clone(),
-                })
-            }
-            Expression::MethodAccess(MethodAccessExpression { base, method_name }) => {
-                let base_type = self
-                    .semantic_checker
-                    .get_type_of_expression(&**base)
-                    .unwrap();
-                let struct_name = match base_type {
-                    types::Type::Trivial(types::TrivialType { name }) => name.clone(),
-                    _ => unreachable!(),
-                };
-                Expression::StaticMethodAccess(StaticMethodAccessExpression {
-                    struct_name: Identifier {
-                        name: struct_name.clone(),
-                    },
-                    method_name: method_name.clone(),
                 })
             }
             Expression::StaticMethodAccess(StaticMethodAccessExpression {
