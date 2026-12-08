@@ -67,8 +67,31 @@ impl<'a> Desugarer<'a> {
     fn desugar_function_template(
         &self,
         ft: &FunctionTemplateDefinition,
-    ) -> FunctionTemplateDefinition {
-        unimplemented!()
+    ) -> Vec<FunctionDefinition> {
+        self.semantic_checker
+            .get_instantiated_func_template(&ft.def.name)
+            .unwrap()
+            .iter()
+            .map(|func_type| {
+                let name = ft.def.name.clone();
+                let params = ft
+                    .def
+                    .params
+                    .iter()
+                    .map(|(name, _)| name)
+                    .zip(&func_type.params)
+                    .map(|(name, ty)| (name.clone(), ty.clone()))
+                    .collect::<Vec<_>>();
+                let return_type = *(func_type.return_type.clone());
+                let body = ft.def.body.clone();
+                FunctionDefinition {
+                    name,
+                    params,
+                    return_type,
+                    body,
+                }
+            })
+            .collect::<Vec<_>>()
     }
 
     fn desugar_statement(&self, stmt: &Statement) -> Statement {
