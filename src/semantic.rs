@@ -1101,6 +1101,9 @@ impl SemanticChecker {
                             })
                             .or_insert(HashSet::from([instantiated_ft_type.clone()]));
 
+                        // Add used function type.
+                        self.used_func_types.insert(instantiated_ft_type.clone());
+
                         // if any type variable is in return type, rewrite it to exact type.
                         let ty = instantiated_return_type.clone();
                         ty
