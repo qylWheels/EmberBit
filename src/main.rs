@@ -12,9 +12,9 @@ fn main() {
     // println!("{:#?}", &module);
     let mut checker = semantic::SemanticChecker::new();
     checker.check_module(&mut module).unwrap();
-    // let desugarer = desugar::Desugarer::new(&checker);
-    // let desugared_module = desugarer.desugar_module(&module);
+    let desugarer = desugar::Desugarer::new(&checker);
+    let desugared_module = desugarer.desugar_module(&module);
     let code_generator = codegen::CodeGenerator::new(&checker);
-    let module_tokens = code_generator.generate_module("main", &module);
+    let module_tokens = code_generator.generate_module("main", &desugared_module);
     println!("{}", module_tokens.to_file_string().unwrap());
 }
