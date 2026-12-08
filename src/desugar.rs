@@ -37,11 +37,11 @@ impl<'a> Desugarer<'a> {
         desugared_module
     }
 
-    pub fn desugar_import(&self, import: &ImportDefinition) -> ImportDefinition {
+    fn desugar_import(&self, import: &ImportDefinition) -> ImportDefinition {
         import.clone()
     }
 
-    pub fn desugar_function(&self, func: &FunctionDefinition) -> FunctionDefinition {
+    fn desugar_function(&self, func: &FunctionDefinition) -> FunctionDefinition {
         let desugared_stmts = func
             .body
             .iter()
@@ -56,22 +56,22 @@ impl<'a> Desugarer<'a> {
         }
     }
 
-    pub fn desugar_interface(&self, interface: &InterfaceDefinition) -> InterfaceDefinition {
+    fn desugar_interface(&self, interface: &InterfaceDefinition) -> InterfaceDefinition {
         interface.clone()
     }
 
-    pub fn desugar_struct_def(&self, struct_def: &StructDefinition) -> StructDefinition {
+    fn desugar_struct_def(&self, struct_def: &StructDefinition) -> StructDefinition {
         struct_def.clone()
     }
 
-    pub fn desugar_function_template(
+    fn desugar_function_template(
         &self,
         ft: &FunctionTemplateDefinition,
     ) -> FunctionTemplateDefinition {
         unimplemented!()
     }
 
-    pub fn desugar_statement(&self, stmt: &Statement) -> Statement {
+    fn desugar_statement(&self, stmt: &Statement) -> Statement {
         match stmt {
             Statement::ConstDef(ConstDefStatement { name, ty, expr }) => {
                 Statement::ConstDef(ConstDefStatement {
@@ -128,7 +128,7 @@ impl<'a> Desugarer<'a> {
         }
     }
 
-    pub fn desugar_expression(&self, expr: &Expression) -> Expression {
+    fn desugar_expression(&self, expr: &Expression) -> Expression {
         match expr {
             Expression::Array(ArrayExpression { elements }) => Expression::Array(ArrayExpression {
                 elements: elements
