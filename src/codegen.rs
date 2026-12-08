@@ -137,6 +137,9 @@ impl<'a> CodeGenerator<'a> {
                 ast::TopDefinition::Function(f) => {
                     self.generate_function_declaration_tokens(f)
                 }
+                ast::TopDefinition::FunctionTemplate(_) => {
+                    unreachable!("Function templates must have been desugared")
+                }
                 _ => quote! {},
             })
             .collect::<Vec<_>>();
@@ -380,6 +383,9 @@ impl<'a> CodeGenerator<'a> {
                         quote! {
                             $callee_tokens($obj_tokens$comma_token$(for arg in args_tokens join(, ) => $arg))
                         }
+                    }
+                    types::Type::FunctionTemplate(_) => {
+                        unreachable!("Function templates must have been desugared")
                     }
                     _ => {
                         quote! {
