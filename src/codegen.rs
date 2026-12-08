@@ -510,6 +510,19 @@ impl<'a> CodeGenerator<'a> {
                 let ty_tokens = self.generate_type(ty);
                 quote! { $ty_tokens * }
             }
+            types::Type::Function(types::FunctionType {
+                params,
+                return_type,
+            }) => {
+                let param_tokens = params
+                    .iter()
+                    .map(|ty| self.generate_type(ty))
+                    .collect::<Vec<_>>();
+                let return_type_tokens = self.generate_type(return_type);
+                quote! {
+                    $return_type_tokens (*)($(for param in param_tokens join(, ) => $param))
+                }
+            }
             _ => unimplemented!(),
         }
     }
