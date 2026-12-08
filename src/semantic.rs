@@ -1076,6 +1076,10 @@ impl SemanticChecker {
                             params: instantiated_param_types,
                             return_type: Box::new(instantiated_return_type.clone()),
                         };
+                        // Update type of callee expression, because it is not allowed
+                        // to have FunctionTemplateType in result.
+                        self.type_of_expr
+                            .insert((**callee).clone(), instantiated_return_type.clone());
 
                         // Add instantiated function template to the map.
                         self.instantiated_func_templates
