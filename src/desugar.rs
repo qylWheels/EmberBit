@@ -80,8 +80,9 @@ impl<'a> Desugarer<'a> {
             .get_instantiated_func_template(&ft.def.name)
             .unwrap()
             .iter()
-            .map(|func_type| {
-                let name = ft.def.name.clone();
+            .enumerate()
+            .map(|(i, func_type)| {
+                let name = format!("{}_{}", ft.def.name.clone(), i);
                 let params = ft
                     .def
                     .params
