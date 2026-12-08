@@ -48,6 +48,9 @@ pub struct SemanticChecker {
 
     /// Log instantiated function templates.
     instantiated_func_templates: HashMap<String, HashSet<types::FunctionType>>,
+
+    /// Used function types. For convenience in code generation.
+    used_func_types: HashSet<types::FunctionType>,
 }
 
 impl SemanticChecker {
@@ -57,6 +60,7 @@ impl SemanticChecker {
             interface_info: HashMap::new(),
             type_of_expr: HashMap::new(),
             instantiated_func_templates: HashMap::new(),
+            used_func_types: HashSet::new(),
         }
     }
 
@@ -86,6 +90,10 @@ impl SemanticChecker {
         ft_name: &str,
     ) -> Option<&HashSet<types::FunctionType>> {
         self.instantiated_func_templates.get(ft_name)
+    }
+
+    pub fn get_used_func_types(&self) -> &HashSet<types::FunctionType> {
+        &self.used_func_types
     }
 
     pub fn type_annotation_to_type(&self, type_annotation: &types::Type) -> Result<types::Type> {
