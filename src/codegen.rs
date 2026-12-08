@@ -12,6 +12,8 @@ pub struct CodeGenerator<'a> {
     uint_map: HashMap<usize, String>,
     /// Map of integer length to signed integer type name in C.
     sint_map: HashMap<usize, String>,
+    /// Map of function type to typedef name in C.
+    func_typedef_map: HashMap<types::FunctionType, String>,
 }
 
 impl<'a> CodeGenerator<'a> {
@@ -36,10 +38,19 @@ impl<'a> CodeGenerator<'a> {
         ];
         let sint_map = sint_map_vec.into_iter().collect::<HashMap<usize, String>>();
 
+        // Initialize the func_typedef_map.
+        let func_typedef_map = semantic_checker
+            .get_used_func_types()
+            .iter()
+            .enumerate()
+            .map(|(i, func_type)| (func_type.clone(), format!("_funcptr_{}", i)))
+            .collect::<HashMap<_, _>>();
+
         Self {
             semantic_checker,
             uint_map,
             sint_map,
+            func_typedef_map,
         }
     }
 
