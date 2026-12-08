@@ -87,8 +87,8 @@ impl<'a> CodeGenerator<'a> {
     }
 
     pub fn generate_module(&self, module_name: &str, module: &ast::Module) -> c::Tokens {
-        // Generate forward declarations.
-        let forward_decls_tokens = module
+        // Generate forward declarations for top definitions.
+        let topdef_forward_decl_tokens = module
             .top_definitions
             .iter()
             .map(|topdef| match topdef {
@@ -155,7 +155,7 @@ impl<'a> CodeGenerator<'a> {
             .fold(quote!(), |acc, def| quote! {$acc $def});
 
         quote! {
-            $(forward_decls_tokens)
+            $(topdef_forward_decl_tokens)
             $['\n']
             $(module_tokens)
         }
