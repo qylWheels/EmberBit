@@ -61,8 +61,13 @@ func fibonacci(n: i32) i32 {
     return -1;
 }
 
+func id<T>(x: T) T {
+    return x;
+}
+
 func main() i32 {
     const l = Line::new(Point { x: 1, y: 2, z: 3 }, Point { x: 3, y: 4, z: 5 });
+    const len = (&const l)->len();
 
-    return (&const l)->len();
+    return id(3);
 }
