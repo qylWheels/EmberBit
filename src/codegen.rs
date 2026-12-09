@@ -276,20 +276,17 @@ impl<'a> CodeGenerator<'a> {
     }
 
     fn generate_function(&self, module_name: &str, func: &ast::FunctionDefinition) -> c::Tokens {
-        let return_type_tokens = self.generate_type(&func.return_type);
-        let name = func.name.clone();
-        let params_tokens = func
-            .params
-            .iter()
-            .map(|(id, ty)| self.generate_variable_decl(id, ty))
-            .collect::<Vec<_>>();
+        let func_type = types::FunctionType {
+            params: func.params.iter().map(|(_, ty)| ty.clone()).collect(),
+            return_type: Box::new(func.return_type.clone()),
+        };
         let stmt_tokens = func
             .body
             .iter()
             .map(|stmt| quote! { $(self.generate_statement(module_name, stmt))$['\r'] })
             .collect::<Vec<_>>();
         quote! {
-            $return_type_tokens $name($(for param in params_tokens join(, ) => $param)) {
+            $(self.generate_function_decl(&func.name, func, &func_type)) {
                 $(stmt_tokens)
             }$['\n']
         }
