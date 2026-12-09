@@ -281,12 +281,7 @@ impl<'a> CodeGenerator<'a> {
         let params_tokens = func
             .params
             .iter()
-            .map(|(id, ty)| {
-                let ty_tokens = self.generate_type(ty);
-                quote! {
-                    $ty_tokens $id
-                }
-            })
+            .map(|(id, ty)| self.generate_variable_decl(id, ty))
             .collect::<Vec<_>>();
         let stmt_tokens = func
             .body
