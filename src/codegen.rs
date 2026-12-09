@@ -543,8 +543,10 @@ impl<'a> CodeGenerator<'a> {
                 quote! { $ty_tokens * }
             }
             types::Type::Function(func_ty) => {
+                let return_type_tokens = self.generate_type(&func_ty.return_type);
+                let param_type_tokens = func_ty.params.iter().map(|ty| self.generate_type(ty));
                 quote! {
-                    $(self.func_typedef_map.get(func_ty).unwrap())
+                    $(return_type_tokens) (*)($(for param in param_type_tokens join(, ) => $param))
                 }
             }
             _ => unimplemented!(),
