@@ -311,20 +311,9 @@ impl<'a> CodeGenerator<'a> {
                 } else {
                     ""
                 };
-                match ty {
-                    types::Type::Function(func_ty) => {
-                        let return_type_tokens = self.generate_type(&func_ty.return_type);
-                        let param_type_tokens =
-                            func_ty.params.iter().map(|ty| self.generate_type(ty));
-                        quote! {
-                            $qualifier $(return_type_tokens) (*$name)($(for param in param_type_tokens join(, ) => $param)) = $expr_tokens;
-                        }
-                    }
-                    other => {
-                        quote! {
-                            $qualifier $(self.generate_type(other)) $name = $expr_tokens;
-                        }
-                    }
+                let decl_tokens = self.generate_variable_decl(name, ty);
+                quote! {
+                    $qualifier $decl_tokens = $expr_tokens;
                 }
             }
             ast::Statement::Assignment(ast::AssignmentStatement { lhs, rhs }) => {
