@@ -302,21 +302,29 @@ impl<'a> CodeGenerator<'a> {
 
     fn generate_statement(&self, module_name: &str, stmt: &ast::Statement) -> c::Tokens {
         match stmt {
-            ast::Statement::ConstDef(ast::ConstDefStatement { name, ty, expr })
-            | ast::Statement::VarDef(ast::VarDefStatement { name, ty, expr }) => {
-                let ty_tokens = match ty {
-                    Some(ty) => self.generate_type(ty),
-                    None => self
-                        .generate_type(self.semantic_checker.get_type_of_expression(expr).unwrap()),
-                };
+            ast::Statement::ConstDef(ast::ConstDefStatement { name, ty: _, expr })
+            | ast::Statement::VarDef(ast::VarDefStatement { name, ty: _, expr }) => {
+                let ty = self.semantic_checker.get_type_of_expression(expr).unwrap();
                 let expr_tokens = self.generate_expression(module_name, expr);
                 let qualifier = if matches!(stmt, ast::Statement::ConstDef(_)) {
                     "const"
                 } else {
                     ""
                 };
-                quote! {
-                    $qualifier $ty_tokens $name = $expr_tokens;
+                match ty {
+                    types::Type::Function(func_ty) => {
+                        let return_type_tokens = self.generate_type(&func_ty.return_type);
+                        let param_type_tokens =
+                            func_ty.params.iter().map(|ty| self.generate_type(ty));
+                        quote! {
+                            $qualifier $(return_type_tokens) (*$name)($(for param in param_type_tokens join(, ) => $param)) = $expr_tokens;
+                        }
+                    }
+                    other => {
+                        quote! {
+                            $qualifier $(self.generate_type(other)) $name = $expr_tokens;
+                        }
+                    }
                 }
             }
             ast::Statement::Assignment(ast::AssignmentStatement { lhs, rhs }) => {
