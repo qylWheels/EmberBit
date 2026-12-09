@@ -566,4 +566,23 @@ impl<'a> CodeGenerator<'a> {
             _ => unimplemented!(),
         }
     }
+
+    /// Generate variable declaration.
+    /// Example: `int a`, `int *a`, `int (*a)()`.
+    fn generate_variable_decl(&self, id: &str, ty: &types::Type) -> c::Tokens {
+        match ty {
+            types::Type::Function(func_ty) => {
+                let return_type_tokens = self.generate_type(&func_ty.return_type);
+                let param_type_tokens = func_ty.params.iter().map(|ty| self.generate_type(ty));
+                quote! {
+                    $(return_type_tokens) (*$id)($(for param in param_type_tokens join(, ) => $param));
+                }
+            }
+            other => {
+                quote! {
+                    $(self.generate_type(other)) $id;
+                }
+            }
+        }
+    }
 }
