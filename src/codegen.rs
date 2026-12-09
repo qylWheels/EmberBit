@@ -571,4 +571,31 @@ impl<'a> CodeGenerator<'a> {
             }
         }
     }
+
+    fn generate_function_decl(
+        &self,
+        id: &str,
+        func: &ast::FunctionDefinition,
+        func_type: &types::FunctionType,
+    ) -> c::Tokens {
+        let param_tokens = func
+            .params
+            .iter()
+            .map(|(id, ty)| quote! { $(self.generate_variable_decl(id, ty)) });
+        match &*func_type.return_type {
+            types::Type::Function(ty) => {
+                let funcptr_return_type_tokens = self.generate_type(&ty.return_type);
+                let funcptr_param_type_tokens = ty.params.iter().map(|ty| self.generate_type(ty));
+                quote! {
+                    $(funcptr_return_type_tokens) (*$id($(for param in param_tokens join(, ) => $param)))($(for funcptr_param in funcptr_param_type_tokens join(, ) => $funcptr_param))
+                }
+            }
+            other => {
+                let return_type_tokens = self.generate_type(other);
+                quote! {
+                    $(return_type_tokens) $id($(for param in param_tokens join(, ) => $param))
+                }
+            }
+        }
+    }
 }
