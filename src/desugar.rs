@@ -25,7 +25,7 @@ impl<'a> Desugarer<'a> {
         }
     }
 
-    pub fn desugar_module(&self, module: &Module) -> Module {
+    pub fn desugar_module(&mut self, module: &Module) -> Module {
         let mut desugared_module = Module {
             top_definitions: Vec::new(),
         };
@@ -41,6 +41,8 @@ impl<'a> Desugarer<'a> {
                 }
                 TopDefinition::FunctionTemplate(ft) => {
                     let desugared_funcs = self.desugar_function_template(ft);
+                    self.instantiated_func_templates
+                        .insert(ft.def.name.clone(), desugared_funcs.clone());
                     desugared_funcs
                         .iter()
                         .map(|func| TopDefinition::Function(func.clone()))
