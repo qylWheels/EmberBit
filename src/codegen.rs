@@ -273,14 +273,13 @@ impl<'a> CodeGenerator<'a> {
             | ast::Statement::VarDef(ast::VarDefStatement { name, ty: _, expr }) => {
                 let ty = self.semantic_checker.get_type_of_expression(expr).unwrap();
                 let expr_tokens = self.generate_expression(module_name, expr);
-                let qualifier = if matches!(stmt, ast::Statement::ConstDef(_)) {
-                    "const"
-                } else {
-                    ""
-                };
-                let decl_tokens = self.generate_variable_decl(name, ty);
+                let decl_tokens = self.generate_variable_decl(
+                    name,
+                    ty,
+                    matches!(stmt, ast::Statement::ConstDef(_)),
+                );
                 quote! {
-                    $qualifier $decl_tokens = $expr_tokens;
+                    $decl_tokens = $expr_tokens;
                 }
             }
             ast::Statement::Assignment(ast::AssignmentStatement { lhs, rhs }) => {
@@ -555,7 +554,7 @@ impl<'a> CodeGenerator<'a> {
         let param_tokens = func
             .params
             .iter()
-            .map(|(id, ty)| quote! { $(self.generate_variable_decl(id, ty)) });
+            .map(|(id, ty)| quote! { $(self.generate_variable_decl(id, ty, false)) });
         match &*func_type.return_type {
             types::Type::Function(ty) => {
                 let funcptr_return_type_tokens = self.generate_type(&ty.return_type);
