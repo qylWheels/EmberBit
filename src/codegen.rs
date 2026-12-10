@@ -556,18 +556,19 @@ impl<'a> CodeGenerator<'a> {
 
     /// Generate variable declaration.
     /// Example: `int a`, `int *a`, `int (*a)()`.
-    fn generate_variable_decl(&self, id: &str, ty: &types::Type) -> c::Tokens {
+    fn generate_variable_decl(&self, id: &str, ty: &types::Type, is_const: bool) -> c::Tokens {
+        let qualifier = if is_const { "const" } else { "" };
         match ty {
             types::Type::Function(func_ty) => {
                 let return_type_tokens = self.generate_type(&func_ty.return_type);
                 let param_type_tokens = func_ty.params.iter().map(|ty| self.generate_type(ty));
                 quote! {
-                    $(return_type_tokens) (*$id)($(for param in param_type_tokens join(, ) => $param))
+                    $(return_type_tokens) (*$qualifier $id)($(for param in param_type_tokens join(, ) => $param))
                 }
             }
             other => {
                 quote! {
-                    $(self.generate_type(other)) $id
+                    $qualifier $(self.generate_type(other)) $id
                 }
             }
         }
