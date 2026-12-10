@@ -12,8 +12,6 @@ pub struct CodeGenerator<'a> {
     uint_map: HashMap<usize, String>,
     /// Map of integer length to signed integer type name in C.
     sint_map: HashMap<usize, String>,
-    /// Map of function type to typedef name in C.
-    func_typedef_map: HashMap<types::FunctionType, String>,
 }
 
 impl<'a> CodeGenerator<'a> {
@@ -50,7 +48,6 @@ impl<'a> CodeGenerator<'a> {
             semantic_checker,
             uint_map,
             sint_map,
-            func_typedef_map,
         }
     }
 
@@ -82,28 +79,6 @@ impl<'a> CodeGenerator<'a> {
     }
 
     pub fn generate_module(&self, module_name: &str, module: &ast::Module) -> c::Tokens {
-        // Generate typedefs for used function types.
-        let funcptr_typedef_tokens = self
-            .func_typedef_map
-            .iter()
-            .map(|(func_type, typedef_name)| {
-                let return_type_tokens = self.generate_type(&func_type.return_type);
-                let param_type_tokens = func_type
-                    .params
-                    .iter()
-                    .map(|ty| {
-                        let ty_tokens = self.generate_type(ty);
-                        quote! {
-                            $ty_tokens
-                        }
-                    })
-                    .collect::<Vec<_>>();
-                quote! {
-                    typedef $return_type_tokens(*$typedef_name)($(for param_ty in param_type_tokens join(, ) => $param_ty));$['\r']
-                }
-            })
-            .collect::<Vec<_>>();
-
         // Generate forward declarations for top definitions.
         let topdef_forward_decl_tokens = module
             .top_definitions
@@ -191,10 +166,6 @@ impl<'a> CodeGenerator<'a> {
             .fold(quote!(), |acc, def| quote! {$acc $def});
 
         quote! {
-            $("/* Function pointer typedefs. */")
-            $(funcptr_typedef_tokens)
-            $['\n']
-
             $("/* Top definitions forward declarations. */")
             $(topdef_forward_decl_tokens)
             $['\n']
