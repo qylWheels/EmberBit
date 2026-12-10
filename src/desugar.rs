@@ -3,6 +3,8 @@
 //! Desugar list:
 //! - Function templates -> Function definitions
 
+use std::collections::HashMap;
+
 use crate::ast;
 use crate::ast::*;
 use crate::semantic;
@@ -11,11 +13,16 @@ use crate::types;
 #[derive(Debug, Clone)]
 pub struct Desugarer<'a> {
     semantic_checker: &'a semantic::SemanticChecker,
+    /// (id, instantiated function template definitions).
+    instantiated_func_templates: HashMap<String, Vec<FunctionDefinition>>,
 }
 
 impl<'a> Desugarer<'a> {
     pub fn new(semantic_checker: &'a semantic::SemanticChecker) -> Self {
-        Self { semantic_checker }
+        Self {
+            semantic_checker,
+            instantiated_func_templates: HashMap::new(),
+        }
     }
 
     pub fn desugar_module(&self, module: &Module) -> Module {
