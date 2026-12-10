@@ -81,22 +81,6 @@ impl<'a> CodeGenerator<'a> {
         quote! { $(self.generate_struct_method_name(module_name, struct_name, method_name)) }
     }
 
-    fn generate_function_declaration_tokens(&self, func: &ast::FunctionDefinition) -> c::Tokens {
-        let return_type_tokens = self.generate_type(&func.return_type);
-        let name = func.name.clone();
-        let params_tokens = func
-            .params
-            .iter()
-            .map(|(id, ty)| {
-                let ty_tokens = self.generate_type(ty);
-                quote! {
-                    $ty_tokens $id
-                }
-            })
-            .collect::<Vec<_>>();
-        quote! {$return_type_tokens $name($(for param in params_tokens join(, ) => $param));$['\r']}
-    }
-
     pub fn generate_module(&self, module_name: &str, module: &ast::Module) -> c::Tokens {
         // Generate typedefs for used function types.
         let funcptr_typedef_tokens = self
