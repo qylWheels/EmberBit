@@ -119,7 +119,13 @@ impl<'a> CodeGenerator<'a> {
                             return_type: static_method.return_type.clone(),
                             body: static_method.body.clone(),
                         };
-                        self.generate_function_declaration_tokens(&new_ast)
+                        let func_decl_tokens = self.generate_function_decl(
+                            &new_ast,
+                            &self.semantic_checker.get_type_of_function(
+                                &new_ast
+                            ).unwrap()
+                        );
+                        quote! { $func_decl_tokens;$['\r'] }
                     }).collect::<Vec<_>>();
                     let method_forward_decl_tokens = s.methods.iter().map(|method| {
                         let method_name = method.name.clone();
@@ -130,7 +136,13 @@ impl<'a> CodeGenerator<'a> {
                             return_type: method.return_type.clone(),
                             body: method.body.clone(),
                         };
-                        self.generate_function_declaration_tokens(&new_ast)
+                        let func_decl_tokens = self.generate_function_decl(
+                            &new_ast,
+                            &self.semantic_checker.get_type_of_function(
+                                &new_ast
+                            ).unwrap()
+                        );
+                        quote! { $func_decl_tokens;$['\r'] }
                     }).collect::<Vec<_>>();
                     let interface_method_forward_decl_tokens = s.interfaces.iter().map(|interface| {
                         interface.1.iter().map(|interface_method| {
@@ -141,7 +153,13 @@ impl<'a> CodeGenerator<'a> {
                                 return_type: interface_method.return_type.clone(),
                                 body: interface_method.body.clone(),
                             };
-                            self.generate_function_declaration_tokens(&new_ast)
+                            let func_decl_tokens = self.generate_function_decl(
+                                &new_ast,
+                                &self.semantic_checker.get_type_of_function(
+                                    &new_ast
+                                ).unwrap()
+                            );
+                            quote! { $func_decl_tokens;$['\r'] }
                         }).collect::<Vec<_>>()
                     }).collect::<Vec<_>>();
                     quote! {
@@ -152,7 +170,8 @@ impl<'a> CodeGenerator<'a> {
                     }
                 }
                 ast::TopDefinition::Function(f) => {
-                    self.generate_function_declaration_tokens(f)
+                    let func_decl_tokens = self.generate_function_decl(f, &self.semantic_checker.get_type_of_function(f).unwrap());
+                    quote! { $func_decl_tokens;$['\r'] }
                 }
                 ast::TopDefinition::FunctionTemplate(_) => {
                     unreachable!("Function templates must have been desugared")
@@ -269,8 +288,9 @@ impl<'a> CodeGenerator<'a> {
             .iter()
             .map(|stmt| quote! { $(self.generate_statement(module_name, stmt))$['\r'] })
             .collect::<Vec<_>>();
+        let func_decl_tokens = self.generate_function_decl(func, &func_type);
         quote! {
-            $(self.generate_function_decl(&func.name, func, &func_type)) {
+            $func_decl_tokens {
                 $(stmt_tokens)
             }$['\n']
         }
