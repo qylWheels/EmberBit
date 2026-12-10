@@ -553,6 +553,8 @@ impl<'a> CodeGenerator<'a> {
         }
     }
 
+    /// Generate function declaration.
+    /// Example: `int a(int b, int c)`. (Not includes semicolon)
     fn generate_function_decl(
         &self,
         func: &ast::FunctionDefinition,
