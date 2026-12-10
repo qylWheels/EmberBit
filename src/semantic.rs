@@ -72,7 +72,10 @@ impl SemanticChecker {
         self.struct_type_info.get(struct_name)
     }
 
-    fn get_type_of_function(&self, func: &ast::FunctionDefinition) -> Result<types::FunctionType> {
+    pub fn get_type_of_function(
+        &self,
+        func: &ast::FunctionDefinition,
+    ) -> Result<types::FunctionType> {
         let param_types = func
             .params
             .iter()
