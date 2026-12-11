@@ -7,20 +7,20 @@ use std::collections::HashMap;
 
 use crate::ast;
 use crate::ast::*;
-use crate::semantic;
 use crate::types;
 
 #[derive(Debug, Clone)]
-pub struct Desugarer<'a> {
-    semantic_checker: &'a semantic::SemanticChecker,
+pub struct Desugarer {
+    /// Type of expression.
+    type_of_expr: HashMap<ast::Expression, types::Type>,
     /// (id, instantiated function template definitions).
     instantiated_func_templates: HashMap<String, Vec<FunctionDefinition>>,
 }
 
-impl<'a> Desugarer<'a> {
-    pub fn new(semantic_checker: &'a semantic::SemanticChecker) -> Self {
+impl Desugarer {
+    pub fn new(type_of_expr: HashMap<ast::Expression, types::Type>) -> Self {
         Self {
-            semantic_checker,
+            type_of_expr,
             instantiated_func_templates: HashMap::new(),
         }
     }
@@ -203,13 +203,49 @@ impl<'a> Desugarer<'a> {
                     index: Box::new(self.desugar_expression(index)),
                 })
             }
-            Expression::Call(CallExpression { callee, args }) => Expression::Call(CallExpression {
-                callee: Box::new(self.desugar_expression(callee)),
-                args: args
-                    .iter()
-                    .map(|arg| self.desugar_expression(arg))
-                    .collect::<Vec<_>>(),
-            }),
+            Expression::Call(CallExpression { callee, args }) => {
+                let desugared_callee_expr = if let ast::Expression::Identifier(id) = &**callee
+                    && self
+                        .semantic_checker
+                        .get_instantiated_func_template(&id.name)
+                        .is_some()
+                {
+                    let instantiated_funcs =
+                        self.instantiated_func_templates.get(&id.name).unwrap();
+                    let matched_instantiated_func = instantiated_funcs
+                        .iter()
+                        .find(|f| {
+                            let f_param_types = &self
+                                .semantic_checker
+                                .get_type_of_function(f)
+                                .unwrap()
+                                .params;
+                            let actual_arg_types = &args
+                                .iter()
+                                .map(|arg| {
+                                    self.semantic_checker
+                                        .get_type_of_expression(arg)
+                                        .unwrap()
+                                        .clone()
+                                })
+                                .collect::<Vec<_>>();
+                            f_param_types == actual_arg_types
+                        })
+                        .unwrap();
+                    ast::Expression::Identifier(ast::Identifier {
+                        name: matched_instantiated_func.name.clone(),
+                    })
+                } else {
+                    self.desugar_expression(callee)
+                };
+                Expression::Call(CallExpression {
+                    callee: Box::new(desugared_callee_expr),
+                    args: args
+                        .iter()
+                        .map(|arg| self.desugar_expression(arg))
+                        .collect::<Vec<_>>(),
+                })
+            }
             Expression::Struct(StructExpression { name, fields }) => {
                 Expression::Struct(StructExpression {
                     name: name.clone(),
