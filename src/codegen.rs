@@ -44,6 +44,13 @@ impl CodeGenerator {
         }
     }
 
+    fn get_type_of_function(func: &ast::FunctionDefinition) -> types::FunctionType {
+        types::FunctionType {
+            params: func.params.iter().map(|(_, ty)| ty.clone()).collect(),
+            return_type: Box::new(func.return_type.clone()),
+        }
+    }
+
     fn generate_struct_name(&self, module_name: &str, struct_name: &str) -> String {
         format!("_{}_{}", module_name, struct_name)
     }
