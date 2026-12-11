@@ -13,7 +13,7 @@ use crate::types;
 #[derive(Debug, Clone)]
 pub struct Desugarer {
     /// Type of expression.
-    type_of_expr: HashMap<ast::Expression, types::Type>,
+    pub type_of_expr: HashMap<ast::Expression, types::Type>,
     /// Log instantiated function template types.
     instantiated_func_template_types: HashMap<String, HashSet<types::FunctionType>>,
     /// (id, instantiated function template definitions).
