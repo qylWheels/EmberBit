@@ -74,11 +74,11 @@ impl Desugarer {
         desugared_module
     }
 
-    fn desugar_import(&self, import: &ImportDefinition) -> ImportDefinition {
+    fn desugar_import(&mut self, import: &ImportDefinition) -> ImportDefinition {
         import.clone()
     }
 
-    fn desugar_function(&self, func: &FunctionDefinition) -> FunctionDefinition {
+    fn desugar_function(&mut self, func: &FunctionDefinition) -> FunctionDefinition {
         let desugared_stmts = func
             .body
             .iter()
@@ -93,16 +93,16 @@ impl Desugarer {
         }
     }
 
-    fn desugar_interface(&self, interface: &InterfaceDefinition) -> InterfaceDefinition {
+    fn desugar_interface(&mut self, interface: &InterfaceDefinition) -> InterfaceDefinition {
         interface.clone()
     }
 
-    fn desugar_struct_def(&self, struct_def: &StructDefinition) -> StructDefinition {
+    fn desugar_struct_def(&mut self, struct_def: &StructDefinition) -> StructDefinition {
         struct_def.clone()
     }
 
     fn desugar_function_template(
-        &self,
+        &mut self,
         ft: &FunctionTemplateDefinition,
     ) -> Vec<FunctionDefinition> {
         self.instantiated_func_template_types
@@ -132,7 +132,7 @@ impl Desugarer {
             .collect::<Vec<_>>()
     }
 
-    fn desugar_statement(&self, stmt: &Statement) -> Statement {
+    fn desugar_statement(&mut self, stmt: &Statement) -> Statement {
         match stmt {
             Statement::ConstDef(ConstDefStatement { name, ty, expr }) => {
                 Statement::ConstDef(ConstDefStatement {
@@ -189,7 +189,7 @@ impl Desugarer {
         }
     }
 
-    fn desugar_expression(&self, expr: &Expression) -> Expression {
+    fn desugar_expression(&mut self, expr: &Expression) -> Expression {
         match expr {
             Expression::Array(ArrayExpression { elements }) => Expression::Array(ArrayExpression {
                 elements: elements
