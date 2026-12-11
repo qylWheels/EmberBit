@@ -6,16 +6,17 @@ use genco::prelude::*;
 use crate::{ast, types};
 
 #[derive(Debug, Clone)]
-pub struct CodeGenerator<'a> {
-    semantic_checker: &'a semantic::SemanticChecker,
+pub struct CodeGenerator {
+    /// Type of expressions.
+    type_of_expr: HashMap<ast::Expression, types::Type>,
     /// Map of integer length to unsigned integer type name in C.
     uint_map: HashMap<usize, String>,
     /// Map of integer length to signed integer type name in C.
     sint_map: HashMap<usize, String>,
 }
 
-impl<'a> CodeGenerator<'a> {
-    pub fn new(semantic_checker: &'a semantic::SemanticChecker) -> Self {
+impl CodeGenerator {
+    pub fn new(type_of_expr: HashMap<ast::Expression, types::Type>) -> Self {
         // Initialize the uint_map.
         let uint_map_vec = vec![
             (size_of::<c_uchar>(), "unsigned char".to_string()),
@@ -37,7 +38,7 @@ impl<'a> CodeGenerator<'a> {
         let sint_map = sint_map_vec.into_iter().collect::<HashMap<usize, String>>();
 
         // Initialize the func_typedef_map.
-        let func_typedef_map = semantic_checker
+        let func_typedef_map = type_of_expr
             .get_used_func_types()
             .iter()
             .enumerate()
@@ -45,7 +46,7 @@ impl<'a> CodeGenerator<'a> {
             .collect::<HashMap<_, _>>();
 
         Self {
-            semantic_checker,
+            type_of_expr,
             uint_map,
             sint_map,
         }
@@ -96,7 +97,7 @@ impl<'a> CodeGenerator<'a> {
                         };
                         let func_decl_tokens = self.generate_function_decl(
                             &new_ast,
-                            &self.semantic_checker.get_type_of_function(
+                            &self.type_of_expr.get_type_of_function(
                                 &new_ast
                             ).unwrap()
                         );
@@ -113,7 +114,7 @@ impl<'a> CodeGenerator<'a> {
                         };
                         let func_decl_tokens = self.generate_function_decl(
                             &new_ast,
-                            &self.semantic_checker.get_type_of_function(
+                            &self.type_of_expr.get_type_of_function(
                                 &new_ast
                             ).unwrap()
                         );
@@ -130,7 +131,7 @@ impl<'a> CodeGenerator<'a> {
                             };
                             let func_decl_tokens = self.generate_function_decl(
                                 &new_ast,
-                                &self.semantic_checker.get_type_of_function(
+                                &self.type_of_expr.get_type_of_function(
                                     &new_ast
                                 ).unwrap()
                             );
@@ -145,7 +146,7 @@ impl<'a> CodeGenerator<'a> {
                     }
                 }
                 ast::TopDefinition::Function(f) => {
-                    let func_decl_tokens = self.generate_function_decl(f, &self.semantic_checker.get_type_of_function(f).unwrap());
+                    let func_decl_tokens = self.generate_function_decl(f, &self.type_of_expr.get_type_of_function(f).unwrap());
                     quote! { $func_decl_tokens;$['\r'] }
                 }
                 ast::TopDefinition::FunctionTemplate(_) => {
@@ -271,7 +272,8 @@ impl<'a> CodeGenerator<'a> {
         match stmt {
             ast::Statement::ConstDef(ast::ConstDefStatement { name, ty: _, expr })
             | ast::Statement::VarDef(ast::VarDefStatement { name, ty: _, expr }) => {
-                let ty = self.semantic_checker.get_type_of_expression(expr).unwrap();
+                println!("{:?}", expr);
+                let ty = self.type_of_expr.get_type_of_expression(expr).unwrap();
                 let expr_tokens = self.generate_expression(module_name, expr);
                 let decl_tokens = self.generate_variable_decl(
                     name,
@@ -366,11 +368,7 @@ impl<'a> CodeGenerator<'a> {
                     .iter()
                     .map(|arg| self.generate_expression(module_name, arg))
                     .collect::<Vec<_>>();
-                match self
-                    .semantic_checker
-                    .get_type_of_expression(callee)
-                    .unwrap()
-                {
+                match self.type_of_expr.get_type_of_expression(callee).unwrap() {
                     types::Type::Method(_) => {
                         let obj_tokens = match &**callee {
                             ast::Expression::FieldAccess(ast::FieldAccessExpression {
@@ -413,17 +411,14 @@ impl<'a> CodeGenerator<'a> {
             }
             ast::Expression::FieldAccess(ast::FieldAccessExpression { base, field }) => {
                 let base_tokens = self.generate_expression(module_name, base);
-                let expr_type = self.semantic_checker.get_type_of_expression(expr).unwrap();
+                let expr_type = self.type_of_expr.get_type_of_expression(expr).unwrap();
                 match expr_type {
                     types::Type::Method(_) => {
-                        let struct_name = match self
-                            .semantic_checker
-                            .get_type_of_expression(&**base)
-                            .unwrap()
-                        {
-                            types::Type::Trivial(s) => s.name.clone(),
-                            _ => unreachable!(),
-                        };
+                        let struct_name =
+                            match self.type_of_expr.get_type_of_expression(&**base).unwrap() {
+                                types::Type::Trivial(s) => s.name.clone(),
+                                _ => unreachable!(),
+                            };
                         quote! {
                             $(self.generate_struct_method_name_token(module_name, &struct_name, &field.name))
                         }
@@ -440,22 +435,18 @@ impl<'a> CodeGenerator<'a> {
                 field,
             }) => {
                 let base_tokens = self.generate_expression(module_name, base);
-                let expr_type = self.semantic_checker.get_type_of_expression(expr).unwrap();
+                let expr_type = self.type_of_expr.get_type_of_expression(expr).unwrap();
                 match expr_type {
                     types::Type::Method(_) => {
-                        let struct_name = match self
-                            .semantic_checker
-                            .get_type_of_expression(&**base)
-                            .unwrap()
-                        {
-                            types::Type::ImmutablePointer(ty) | types::Type::MutablePointer(ty) => {
-                                match &**ty {
+                        let struct_name =
+                            match self.type_of_expr.get_type_of_expression(&**base).unwrap() {
+                                types::Type::ImmutablePointer(ty)
+                                | types::Type::MutablePointer(ty) => match &**ty {
                                     types::Type::Trivial(s) => s.name.clone(),
                                     _ => unreachable!(),
-                                }
-                            }
-                            _ => unreachable!(),
-                        };
+                                },
+                                _ => unreachable!(),
+                            };
                         quote! {
                             $(self.generate_struct_method_name_token(module_name, &struct_name, &field.name))
                         }
