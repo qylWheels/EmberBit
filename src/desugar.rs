@@ -32,6 +32,19 @@ impl Desugarer {
         }
     }
 
+    fn get_type_of_function(&self, func: &FunctionDefinition) -> types::FunctionType {
+        let params = func
+            .params
+            .iter()
+            .map(|(_, ty)| ty.clone())
+            .collect::<Vec<_>>();
+        let ret = func.return_type.clone();
+        types::FunctionType {
+            params,
+            return_type: Box::new(ret),
+        }
+    }
+
     pub fn desugar_module(&mut self, module: &Module) -> Module {
         let mut desugared_module = Module {
             top_definitions: Vec::new(),
