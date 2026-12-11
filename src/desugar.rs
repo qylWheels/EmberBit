@@ -243,9 +243,18 @@ impl Desugarer {
                             f_param_types == actual_arg_types
                         })
                         .unwrap();
-                    ast::Expression::Identifier(ast::Identifier {
+                    let desugared_callee = ast::Expression::Identifier(ast::Identifier {
                         name: matched_instantiated_func.name.clone(),
-                    })
+                    });
+                    // Set the type of the desugared callee to type of the instantiated function,
+                    // or it is unable to get type of desuguared callee in codegen.
+                    self.type_of_expr.insert(
+                        desugared_callee.clone(),
+                        types::Type::Function(Self::get_type_of_function(
+                            matched_instantiated_func,
+                        )),
+                    );
+                    desugared_callee
                 } else {
                     self.desugar_expression(callee)
                 };
