@@ -105,8 +105,8 @@ impl Desugarer {
         &self,
         ft: &FunctionTemplateDefinition,
     ) -> Vec<FunctionDefinition> {
-        self.semantic_checker
-            .get_instantiated_func_template(&ft.def.name)
+        self.instantiated_func_template_types
+            .get(&ft.def.name)
             .unwrap()
             .iter()
             .enumerate()
@@ -226,28 +226,19 @@ impl Desugarer {
             Expression::Call(CallExpression { callee, args }) => {
                 let desugared_callee_expr = if let ast::Expression::Identifier(id) = &**callee
                     && self
-                        .semantic_checker
-                        .get_instantiated_func_template(&id.name)
+                        .instantiated_func_template_types
+                        .get(&id.name)
                         .is_some()
                 {
                     let instantiated_funcs =
-                        self.instantiated_func_template_types.get(&id.name).unwrap();
+                        self.instantiated_func_templates.get(&id.name).unwrap();
                     let matched_instantiated_func = instantiated_funcs
                         .iter()
                         .find(|f| {
-                            let f_param_types = &self
-                                .semantic_checker
-                                .get_type_of_function(f)
-                                .unwrap()
-                                .params;
+                            let f_param_types = &Self::get_type_of_function(f).params;
                             let actual_arg_types = &args
                                 .iter()
-                                .map(|arg| {
-                                    self.semantic_checker
-                                        .get_type_of_expression(arg)
-                                        .unwrap()
-                                        .clone()
-                                })
+                                .map(|arg| self.type_of_expr.get(arg).unwrap().clone())
                                 .collect::<Vec<_>>();
                             f_param_types == actual_arg_types
                         })
