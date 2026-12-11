@@ -272,7 +272,7 @@ impl CodeGenerator {
             ast::Statement::ConstDef(ast::ConstDefStatement { name, ty: _, expr })
             | ast::Statement::VarDef(ast::VarDefStatement { name, ty: _, expr }) => {
                 println!("{:?}", expr);
-                let ty = self.type_of_expr.get_type_of_expression(expr).unwrap();
+                let ty = self.type_of_expr.get(expr).unwrap();
                 let expr_tokens = self.generate_expression(module_name, expr);
                 let decl_tokens = self.generate_variable_decl(
                     name,
@@ -367,7 +367,7 @@ impl CodeGenerator {
                     .iter()
                     .map(|arg| self.generate_expression(module_name, arg))
                     .collect::<Vec<_>>();
-                match self.type_of_expr.get_type_of_expression(callee).unwrap() {
+                match self.type_of_expr.get(callee).unwrap() {
                     types::Type::Method(_) => {
                         let obj_tokens = match &**callee {
                             ast::Expression::FieldAccess(ast::FieldAccessExpression {
@@ -410,14 +410,13 @@ impl CodeGenerator {
             }
             ast::Expression::FieldAccess(ast::FieldAccessExpression { base, field }) => {
                 let base_tokens = self.generate_expression(module_name, base);
-                let expr_type = self.type_of_expr.get_type_of_expression(expr).unwrap();
+                let expr_type = self.type_of_expr.get(expr).unwrap();
                 match expr_type {
                     types::Type::Method(_) => {
-                        let struct_name =
-                            match self.type_of_expr.get_type_of_expression(&**base).unwrap() {
-                                types::Type::Trivial(s) => s.name.clone(),
-                                _ => unreachable!(),
-                            };
+                        let struct_name = match self.type_of_expr.get(&**base).unwrap() {
+                            types::Type::Trivial(s) => s.name.clone(),
+                            _ => unreachable!(),
+                        };
                         quote! {
                             $(self.generate_struct_method_name_token(module_name, &struct_name, &field.name))
                         }
@@ -434,18 +433,18 @@ impl CodeGenerator {
                 field,
             }) => {
                 let base_tokens = self.generate_expression(module_name, base);
-                let expr_type = self.type_of_expr.get_type_of_expression(expr).unwrap();
+                let expr_type = self.type_of_expr.get(expr).unwrap();
                 match expr_type {
                     types::Type::Method(_) => {
-                        let struct_name =
-                            match self.type_of_expr.get_type_of_expression(&**base).unwrap() {
-                                types::Type::ImmutablePointer(ty)
-                                | types::Type::MutablePointer(ty) => match &**ty {
+                        let struct_name = match self.type_of_expr.get(&**base).unwrap() {
+                            types::Type::ImmutablePointer(ty) | types::Type::MutablePointer(ty) => {
+                                match &**ty {
                                     types::Type::Trivial(s) => s.name.clone(),
                                     _ => unreachable!(),
-                                },
-                                _ => unreachable!(),
-                            };
+                                }
+                            }
+                            _ => unreachable!(),
+                        };
                         quote! {
                             $(self.generate_struct_method_name_token(module_name, &struct_name, &field.name))
                         }
