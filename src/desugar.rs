@@ -32,7 +32,7 @@ impl Desugarer {
         }
     }
 
-    fn get_type_of_function(&self, func: &FunctionDefinition) -> types::FunctionType {
+    fn get_type_of_function(func: &FunctionDefinition) -> types::FunctionType {
         let params = func
             .params
             .iter()
