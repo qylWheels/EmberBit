@@ -37,14 +37,6 @@ impl CodeGenerator {
         ];
         let sint_map = sint_map_vec.into_iter().collect::<HashMap<usize, String>>();
 
-        // Initialize the func_typedef_map.
-        let func_typedef_map = type_of_expr
-            .get_used_func_types()
-            .iter()
-            .enumerate()
-            .map(|(i, func_type)| (func_type.clone(), format!("_funcptr_{}", i)))
-            .collect::<HashMap<_, _>>();
-
         Self {
             type_of_expr,
             uint_map,
