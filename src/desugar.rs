@@ -4,6 +4,7 @@
 //! - Function templates -> Function definitions
 
 use std::collections::HashMap;
+use std::collections::HashSet;
 
 use crate::ast;
 use crate::ast::*;
@@ -13,14 +14,20 @@ use crate::types;
 pub struct Desugarer {
     /// Type of expression.
     type_of_expr: HashMap<ast::Expression, types::Type>,
+    /// Log instantiated function template types.
+    instantiated_func_template_types: HashMap<String, HashSet<types::FunctionType>>,
     /// (id, instantiated function template definitions).
     instantiated_func_templates: HashMap<String, Vec<FunctionDefinition>>,
 }
 
 impl Desugarer {
-    pub fn new(type_of_expr: HashMap<ast::Expression, types::Type>) -> Self {
+    pub fn new(
+        type_of_expr: HashMap<ast::Expression, types::Type>,
+        instantiated_func_template_types: HashMap<String, HashSet<types::FunctionType>>,
+    ) -> Self {
         Self {
             type_of_expr,
+            instantiated_func_template_types,
             instantiated_func_templates: HashMap::new(),
         }
     }
@@ -41,7 +48,7 @@ impl Desugarer {
                 }
                 TopDefinition::FunctionTemplate(ft) => {
                     let desugared_funcs = self.desugar_function_template(ft);
-                    self.instantiated_func_templates
+                    self.instantiated_func_template_types
                         .insert(ft.def.name.clone(), desugared_funcs.clone());
                     desugared_funcs
                         .iter()
@@ -211,7 +218,7 @@ impl Desugarer {
                         .is_some()
                 {
                     let instantiated_funcs =
-                        self.instantiated_func_templates.get(&id.name).unwrap();
+                        self.instantiated_func_template_types.get(&id.name).unwrap();
                     let matched_instantiated_func = instantiated_funcs
                         .iter()
                         .find(|f| {
