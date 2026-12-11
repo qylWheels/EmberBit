@@ -96,9 +96,9 @@ impl CodeGenerator {
                         };
                         let func_decl_tokens = self.generate_function_decl(
                             &new_ast,
-                            &self.type_of_expr.get_type_of_function(
+                            &Self::get_type_of_function(
                                 &new_ast
-                            ).unwrap()
+                            )
                         );
                         quote! { $func_decl_tokens;$['\r'] }
                     }).collect::<Vec<_>>();
@@ -113,9 +113,9 @@ impl CodeGenerator {
                         };
                         let func_decl_tokens = self.generate_function_decl(
                             &new_ast,
-                            &self.type_of_expr.get_type_of_function(
+                            &Self::get_type_of_function(
                                 &new_ast
-                            ).unwrap()
+                            )
                         );
                         quote! { $func_decl_tokens;$['\r'] }
                     }).collect::<Vec<_>>();
@@ -130,9 +130,9 @@ impl CodeGenerator {
                             };
                             let func_decl_tokens = self.generate_function_decl(
                                 &new_ast,
-                                &self.type_of_expr.get_type_of_function(
+                                &Self::get_type_of_function(
                                     &new_ast
-                                ).unwrap()
+                                )
                             );
                             quote! { $func_decl_tokens;$['\r'] }
                         }).collect::<Vec<_>>()
@@ -145,7 +145,7 @@ impl CodeGenerator {
                     }
                 }
                 ast::TopDefinition::Function(f) => {
-                    let func_decl_tokens = self.generate_function_decl(f, &self.type_of_expr.get_type_of_function(f).unwrap());
+                    let func_decl_tokens = self.generate_function_decl(f, &Self::get_type_of_function(f));
                     quote! { $func_decl_tokens;$['\r'] }
                 }
                 ast::TopDefinition::FunctionTemplate(_) => {
