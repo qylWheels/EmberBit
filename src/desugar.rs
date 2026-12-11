@@ -48,7 +48,7 @@ impl Desugarer {
                 }
                 TopDefinition::FunctionTemplate(ft) => {
                     let desugared_funcs = self.desugar_function_template(ft);
-                    self.instantiated_func_template_types
+                    self.instantiated_func_templates
                         .insert(ft.def.name.clone(), desugared_funcs.clone());
                     desugared_funcs
                         .iter()
