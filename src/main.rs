@@ -16,8 +16,7 @@ fn main() {
         checker.instantiated_func_templates.clone(),
     );
     let desugared_module = desugarer.desugar_module(&module);
-    println!("{:#?}", &desugared_module);
-    let code_generator = codegen::CodeGenerator::new(&checker);
+    let code_generator = codegen::CodeGenerator::new(desugarer.type_of_expr.clone());
     let module_tokens = code_generator.generate_module("main", &desugared_module);
     println!("{}", module_tokens.to_file_string().unwrap());
 }
