@@ -258,13 +258,17 @@ impl Desugarer {
                 } else {
                     self.desugar_expression(callee)
                 };
-                Expression::Call(CallExpression {
+                let desugared_call_expr = Expression::Call(CallExpression {
                     callee: Box::new(desugared_callee_expr),
                     args: args
                         .iter()
                         .map(|arg| self.desugar_expression(arg))
                         .collect::<Vec<_>>(),
-                })
+                });
+                let ty = self.type_of_expr.get(expr).unwrap();
+                self.type_of_expr
+                    .insert(desugared_call_expr.clone(), ty.clone());
+                desugared_call_expr
             }
             Expression::Struct(StructExpression { name, fields }) => {
                 Expression::Struct(StructExpression {
